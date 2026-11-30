@@ -1,4 +1,4 @@
-
+from pydantic import SecretStr
 from functools import lru_cache
 from typing import Literal
 
@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
     COOKIE_DOMAIN: str | None = None
+    
+    GROQ_API_KEY: SecretStr | None = None
+    GROQ_MODEL: str = "llama-3.3-70b-versatile"
 
     model_config = SettingsConfigDict(
         env_file=".env",

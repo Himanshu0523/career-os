@@ -8,9 +8,12 @@ from app.core.database import get_db
 from app.schemas.career_category import CareerCategoryResponse
 from app.schemas.career import CareerListResponse, CareerResponse
 from app.schemas.skill import SkillResponse
-from app.services.career_category_service import CareerCategoryService
-from app.services.career_service import CareerService
-from app.services.skill_service import SkillService
+
+from app.services import (
+    career_category_service,
+    career_service,
+    skill_service,
+)
 
 router = APIRouter()
 
@@ -22,7 +25,7 @@ router = APIRouter()
 def list_career_categories(
     db: Session = Depends(get_db),
 ):
-    return CareerCategoryService.get_categories(db)
+    return career_category_service.get_categories(db)
 
 
 @router.get(
@@ -33,10 +36,14 @@ def list_careers(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     category_id: UUID | None = None,
-    search: str | None = Query(default=None, min_length=1, max_length=100),
+    search: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=100,
+    ),
     db: Session = Depends(get_db),
 ):
-    return CareerService.get_careers(
+    return career_service.get_careers(
         db=db,
         page=page,
         page_size=page_size,
@@ -53,10 +60,13 @@ def get_career_by_slug(
     slug: str,
     db: Session = Depends(get_db),
 ):
-    career = CareerService.get_career_by_slug(db, slug)
+    career = career_service.get_career_by_slug(db, slug)
 
     if not career or not career.is_active:
-        raise HTTPException(status_code=404, detail="Career not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Career not found",
+        )
 
     return career
 
@@ -69,10 +79,13 @@ def get_career_by_id(
     career_id: UUID,
     db: Session = Depends(get_db),
 ):
-    career = CareerService.get_career_by_id(db, career_id)
+    career = career_service.get_career_details(db, career_id)
 
     if not career or not career.is_active:
-        raise HTTPException(status_code=404, detail="Career not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Career not found",
+        )
 
     return career
 
@@ -84,4 +97,4 @@ def get_career_by_id(
 def list_skills(
     db: Session = Depends(get_db),
 ):
-    return SkillService.get_skills(db)
+    return skill_service.get_skills(db)

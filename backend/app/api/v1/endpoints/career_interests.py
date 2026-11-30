@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -11,8 +10,10 @@ from app.schemas.user_career_interest import (
     UserCareerInterestCreate,
     UserCareerInterestResponse,
 )
+from app.services import user_career_interest_service
 from app.services.user_career_interest_service import (
-    UserCareerInterestService,
+    CareerInterestAlreadyExistsError,
+    CareerNotFoundError,
 )
 
 router = APIRouter()
@@ -26,7 +27,7 @@ def get_my_career_interests(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return UserCareerInterestService.get_my_career_interests(
+    return user_career_interest_service.get_my_career_interests(
         db=db,
         user_id=current_user.id,
     )
@@ -43,14 +44,19 @@ def add_career_interest(
     current_user: User = Depends(get_current_user),
 ):
     try:
-        return UserCareerInterestService.add_career_interest(
+        return user_career_interest_service.add_career_interest(
             db=db,
             user_id=current_user.id,
             career_id=payload.career_id,
         )
-    except ValueError as exc:
+    except CareerNotFoundError as exc:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except CareerInterestAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
         ) from exc
 
@@ -64,7 +70,7 @@ def remove_career_interest(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    removed = UserCareerInterestService.remove_career_interest(
+    removed = user_career_interest_service.remove_career_interest(
         db=db,
         user_id=current_user.id,
         career_id=career_id,

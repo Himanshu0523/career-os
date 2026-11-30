@@ -5,18 +5,35 @@ from app.api.v1.endpoints import (
     career_catalog,
     career_interests,
 )
+from app.api.v1.endpoints import user_skills
+
+from app.api.v1.endpoints import skill_gaps
+from app.api.v1.endpoints import assessments
+from app.api.v1.endpoints import skill_gap_reports
+
+from app.api.v1.endpoints import projects
+
 
 api_router = APIRouter()
 
-# Preserve your existing router registrations here.
-
+# Career Catalog
 api_router.include_router(
     career_catalog.router,
     tags=["Career Catalog"],
 )
 
+# Career Interests
 api_router.include_router(
     career_interests.router,
     prefix="/career-interests",
     tags=["Career Interests"],
 )
+
+
+api_router.include_router(assessments.router)
+api_router.include_router(user_skills.router)
+
+api_router.include_router(skill_gaps.router)
+api_router.include_router(skill_gap_reports.router)
+
+api_router.include_router(projects.router)

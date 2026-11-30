@@ -10,8 +10,20 @@ from app.models.career import Career
 from app.models.skill import Skill
 from app.models.career_skill import CareerSkill
 
-
+from app.models.assessment import Assessment, AssessmentQuestion
 from app.models.user_career_interest import UserCareerInterest
+# from app.models.assessment import Assessment, AssessmentQuestion
+from app.models.assessment_attempt import AssessmentAttempt, AssessmentAnswer
+from app.models.skill_gap_report import SkillGapReport, SkillGapItem
+
+from app.models.user_skill import UserSkill
+from app.models.roadmap import Roadmap, RoadmapPhase, RoadmapTask
+
+
+from app.models.project import Project
+from app.models.project_skill import ProjectSkill
+from app.models.saved_project import SavedProject
+
 
 
 __all__ = [
@@ -22,5 +34,18 @@ __all__ = [
     "CareerCategory",
     "Career",
     "Skill",
-    "CareerSkill"
+    "CareerSkill",
+    "Assessment",
+    "AssessmentQuestion",
+    "AssessmentAttempt",
+    "AssessmentAnswer",
+    "UserSkill",
+    "SkillGapReport",
+    "SkillGapItem",
+    "Roadmap",
+    "RoadmapPhase",
+    "RoadmapTask",
+    "Project",
+    "ProjectSkill",
+    "SavedProject",
 ]
