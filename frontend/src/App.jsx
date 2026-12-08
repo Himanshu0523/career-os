@@ -24,7 +24,7 @@ import SavedProjectsPage from "./features/projects/pages/SavedProjectsPage";
 
 import RoadmapListPage from "./features/roadmaps/pages/RoadmapListPage";
 import RoadmapDetailPage from "./features/roadmaps/pages/RoadmapDetailPage";
-
+import LandingPage from "./features/landing/pages/LandingPage";
 
 import { Link } from "react-router-dom";
 
@@ -89,6 +89,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<PublicRoute />}>
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
