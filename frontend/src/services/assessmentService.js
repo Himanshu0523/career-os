@@ -23,3 +23,19 @@ export const getAssessmentHistory = async () => {
   const response = await api.get("/assessments/history");
   return response.data;
 };
+
+export const saveAssessmentAnswer = async (
+  attemptId,
+  questionId,
+  selectedOption
+) => {
+  const response = await api.put(
+    `/assessments/attempts/${attemptId}/answers`,
+    {
+      question_id: questionId,
+      selected_option: selectedOption,
+    }
+  );
+
+  return response.data;
+};

@@ -1,8 +1,8 @@
-
-import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   startAssessment,
+  saveAssessmentAnswer,
   submitAssessment,
 } from "../../../services/assessmentService";
 
@@ -15,6 +15,12 @@ export default function TakeAssessmentPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [remainingSeconds, setRemainingSeconds] = useState(null);
+  const autoSubmitStartedRef = useRef(false);
+  const submissionInProgressRef = useRef(false);
+  const handleSubmitRef = useRef(null);
+
+  const pendingSavesRef = useRef(new Map());
 
   useEffect(() => {
     let active = true;
@@ -40,30 +46,64 @@ export default function TakeAssessmentPage() {
   }, [assessmentId]);
 
   function selectAnswer(questionId, option) {
+    // Update the UI immediately.
     setAnswers((previous) => ({
       ...previous,
       [questionId]: option,
     }));
+
+    if (!data?.attempt_id) return;
+
+    // Wait for the previous save of this question.
+    const previousSave =
+      pendingSavesRef.current.get(questionId) || Promise.resolve();
+
+    const savePromise = previousSave
+      .catch(() => {})
+      .then(() =>
+        saveAssessmentAnswer(data.attempt_id, questionId, option)
+      );
+
+    pendingSavesRef.current.set(questionId, savePromise);
+
+    savePromise
+      .then(() => {
+        // Remove only after a successful save.
+        if (pendingSavesRef.current.get(questionId) === savePromise) {
+          pendingSavesRef.current.delete(questionId);
+        }
+      })
+      .catch((err) => {
+        // Keep the failed promise so final submission can detect the failure.
+        setError(
+          err.response?.data?.detail ||
+            "Unable to save your answer. Please try again."
+        );
+      });
   }
 
-  async function handleSubmit() {
-    if (!data) return;
+  async function handleSubmit({ auto = false } = {}) {
+    if (!data || submissionInProgressRef.current) return;
 
-    if (Object.keys(answers).length !== data.questions.length) {
-      setError("Please answer every question before submitting.");
-      return;
-    }
-
+    submissionInProgressRef.current = true;
     setSubmitting(true);
     setError("");
 
     try {
-      const payload = data.questions.map((question) => ({
-        question_id: question.id,
-        selected_option: answers[question.id],
-      }));
+      const pendingSaves = [...pendingSavesRef.current.values()];
 
-      const result = await submitAssessment(data.attempt_id, payload);
+      if (auto) {
+        // At expiry, ignore failed saves and submit answers already saved.
+        await Promise.all(
+          pendingSaves.map((savePromise) => savePromise.catch(() => {}))
+        );
+      } else {
+        // Manual submission must wait for every answer to save successfully.
+        await Promise.all(pendingSaves);
+      }
+
+      // Submit saved answers. Unanswered questions remain incorrect.
+      const result = await submitAssessment(data.attempt_id, []);
 
       navigate("/assessments/result", {
         state: { result },
@@ -73,9 +113,40 @@ export default function TakeAssessmentPage() {
         err.response?.data?.detail || "Submission failed. Please retry."
       );
     } finally {
+      submissionInProgressRef.current = false;
       setSubmitting(false);
     }
   }
+
+  useEffect(() => {
+    handleSubmitRef.current = handleSubmit;
+  });
+
+  useEffect(() => {
+    if (!data?.expires_at) return;
+
+    function updateCountdown() {
+      const deadline = new Date(data.expires_at).getTime();
+
+      const seconds = Math.max(
+        0,
+        Math.ceil((deadline - Date.now()) / 1000)
+      );
+
+      setRemainingSeconds(seconds);
+
+      if (seconds === 0 && !autoSubmitStartedRef.current) {
+        autoSubmitStartedRef.current = true;
+        handleSubmitRef.current?.({ auto: true });
+      }
+    }
+
+    updateCountdown();
+
+    const timer = setInterval(updateCountdown, 1000);
+
+    return () => clearInterval(timer);
+  }, [data]);
 
   if (loading) {
     return <main className="min-h-screen bg-slate-950 p-8 text-white">Loading assessment...</main>;
@@ -95,8 +166,31 @@ export default function TakeAssessmentPage() {
         </h1>
 
         <p className="mt-2 text-slate-400">
-          Answer every question and submit when ready.
+          Answer the questions before the timer expires.
         </p>
+
+        <div className="mt-6 flex items-center justify-between rounded-xl border border-slate-700 bg-slate-900 px-5 py-4">
+          <div>
+            <p className="text-sm text-slate-400">Time remaining</p>
+            <p className="text-xs text-slate-500">
+              Your assessment submits automatically at zero.
+            </p>
+          </div>
+
+          <div
+            className={`font-mono text-2xl font-bold ${
+              remainingSeconds !== null && remainingSeconds <= 60
+                ? "text-red-400"
+                : "text-indigo-400"
+            }`}
+          >
+            {remainingSeconds === null
+              ? "--:--"
+              : `${String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:${String(
+                  remainingSeconds % 60
+                ).padStart(2, "0")}`}
+          </div>
+        </div>
 
         <div className="mt-8 space-y-6">
           {data.questions.map((question, index) => (
@@ -141,7 +235,7 @@ export default function TakeAssessmentPage() {
 
         <button
           disabled={submitting}
-          onClick={handleSubmit}
+          onClick={() => handleSubmit()}
           className="mt-8 w-full rounded-lg bg-indigo-600 px-5 py-4 font-semibold disabled:opacity-50"
         >
           {submitting ? "Submitting..." : "Submit assessment"}

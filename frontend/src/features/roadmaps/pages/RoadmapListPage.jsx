@@ -40,10 +40,21 @@ export default function RoadmapListPage() {
   return (
     <main className="min-h-screen bg-slate-950 p-6 text-white md:p-10">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-3xl font-bold">My Learning Roadmaps</h1>
-        <p className="mt-2 text-slate-400">
-          Follow your personalised career development plans.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">My Learning Roadmaps</h1>
+            <p className="mt-2 text-slate-400">
+              Follow your personalised career development plans.
+            </p>
+          </div>
+
+          <Link
+            to="/roadmaps/generate"
+            className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+          >
+            + Generate Roadmap
+          </Link>
+        </div>
 
         {error && (
           <p role="alert" className="mt-5 text-red-400">{error}</p>

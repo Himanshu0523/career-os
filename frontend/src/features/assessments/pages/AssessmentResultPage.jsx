@@ -1,4 +1,3 @@
-
 import { useLocation, useNavigate } from "react-router-dom";
 
 export default function AssessmentResultPage() {
@@ -51,7 +50,7 @@ export default function AssessmentResultPage() {
               <p className="font-semibold">Question {index + 1}</p>
 
               <p className="mt-2">
-                Your answer: {answer.selected_option}
+                Your answer: {answer.selected_option || "Not answered"}
               </p>
 
               <p className={answer.is_correct ? "text-green-400" : "text-red-400"}>
@@ -77,4 +76,3 @@ export default function AssessmentResultPage() {
     </main>
   );
 }
-

@@ -12,6 +12,7 @@ from app.api.v1.endpoints import assessments
 from app.api.v1.endpoints import skill_gap_reports
 
 from app.api.v1.endpoints import projects
+from app.api.v1.endpoints import roadmaps
 
 
 api_router = APIRouter()
@@ -37,3 +38,4 @@ api_router.include_router(skill_gaps.router)
 api_router.include_router(skill_gap_reports.router)
 
 api_router.include_router(projects.router)
+api_router.include_router(roadmaps.router)

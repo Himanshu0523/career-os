@@ -1,5 +1,4 @@
-
-import uuid
+﻿import uuid
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -11,6 +10,8 @@ from app.schemas.assessment import (
     AssessmentResponse,
     AssessmentStartResponse,
     QuestionPublicResponse,
+    SaveAnswerRequest,
+    SaveAnswerResponse,
     AssessmentSubmission,
     AssessmentResult,
     AssessmentHistoryItem,
@@ -45,6 +46,7 @@ def start_assessment(
 
     return {
         "attempt_id": attempt.id,
+        "expires_at": attempt.expires_at,
         "assessment": assessment,
         "questions": [
             QuestionPublicResponse(
@@ -59,6 +61,25 @@ def start_assessment(
             for q in questions
         ],
     }
+
+
+@router.put(
+    "/attempts/{attempt_id}/answers",
+    response_model=SaveAnswerResponse,
+)
+def save_assessment_answer(
+    attempt_id: uuid.UUID,
+    payload: SaveAnswerRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return assessment_service.save_assessment_answer(
+        db=db,
+        user_id=current_user.id,
+        attempt_id=attempt_id,
+        question_id=payload.question_id,
+        selected_option=payload.selected_option,
+    )
 
 
 @router.post("/attempts/{attempt_id}/submit", response_model=AssessmentResult)

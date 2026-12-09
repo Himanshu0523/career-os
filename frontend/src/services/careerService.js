@@ -39,6 +39,12 @@ export const getSkills = async () => {
   return response.data;
 };
 
+// Fetch authenticated user's assessed skills
+export const getMySkills = async () => {
+  const response = await api.get("/my-skills");
+  return response.data;
+};
+
 // Fetch authenticated user's career interests
 export const getCareerInterests = async () => {
   const response = await api.get("/career-interests");

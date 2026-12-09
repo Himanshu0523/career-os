@@ -5,10 +5,6 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 
-from pydantic import BaseModel, ConfigDict, Field
-from uuid import UUID
-
-
 class RoadmapUpdateRequest(BaseModel):
     duration_weeks: int = Field(ge=1, le=52)
     weekly_hours: int = Field(ge=1, le=60)

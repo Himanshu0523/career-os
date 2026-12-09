@@ -12,12 +12,14 @@ from app.schemas.roadmap import (
     RoadmapResponse,
     RoadmapTaskResponse,
     RoadmapTaskUpdate,
+    RoadmapUpdateRequest,
 )
 from app.services.roadmap_service import (
     generate_and_save_roadmap,
     get_roadmap_progress,
     get_user_roadmap,
     get_user_roadmaps,
+    regenerate_roadmap,
     update_task_completion,
 )
 
@@ -94,4 +96,23 @@ def roadmap_progress(
         db=db,
         user_id=current_user.id,
         roadmap_id=roadmap_id,
+    )
+
+
+@router.put(
+    "/{roadmap_id}/regenerate",
+    response_model=RoadmapResponse,
+)
+def regenerate_user_roadmap(
+    roadmap_id: uuid.UUID,
+    payload: RoadmapUpdateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return regenerate_roadmap(
+        db=db,
+        user_id=current_user.id,
+        roadmap_id=roadmap_id,
+        duration_weeks=payload.duration_weeks,
+        weekly_hours=payload.weekly_hours,
     )

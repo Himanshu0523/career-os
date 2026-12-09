@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 class SavedSkillGapItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    id: uuid.UUID
     skill_id: uuid.UUID
     skill_name: str
     current_level: str

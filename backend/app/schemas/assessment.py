@@ -1,4 +1,3 @@
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -33,6 +32,7 @@ class QuestionPublicResponse(BaseModel):
 
 class AssessmentStartResponse(BaseModel):
     attempt_id: uuid.UUID
+    expires_at: datetime
     assessment: AssessmentResponse
     questions: list[QuestionPublicResponse]
 
@@ -42,13 +42,24 @@ class AnswerSubmission(BaseModel):
     selected_option: Option
 
 
+class SaveAnswerRequest(BaseModel):
+    question_id: uuid.UUID
+    selected_option: Option
+
+
+class SaveAnswerResponse(BaseModel):
+    message: str
+    question_id: uuid.UUID
+    selected_option: Option
+
+
 class AssessmentSubmission(BaseModel):
-    answers: list[AnswerSubmission] = Field(min_length=1)
+    answers: list[AnswerSubmission] = Field(default_factory=list)
 
 
 class QuestionResult(BaseModel):
     question_id: uuid.UUID
-    selected_option: Option
+    selected_option: Option | None
     correct_option: Option
     is_correct: bool
     marks_awarded: int

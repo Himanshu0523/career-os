@@ -16,6 +16,7 @@ from app.services.auth_service import (
 )
 from app.services.token_service import (
     create_session,
+    revoke_refresh_session,
     rotate_refresh_session,
 )
 
@@ -138,6 +139,7 @@ def refresh_tokens(
         db.rollback()
         response.delete_cookie(
             key="careeros_refresh",
+            domain=settings.COOKIE_DOMAIN,
             path="/api/v1/auth",
         )
         raise HTTPException(
@@ -145,6 +147,22 @@ def refresh_tokens(
             detail="Invalid or expired refresh token",
         ) from exc
 
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    response: Response,
+    db: Session = Depends(get_db),
+    refresh_token: str | None = Cookie(
+        default=None,
+        alias="careeros_refresh",
+    ),
+):
+    revoke_refresh_session(db, refresh_token)
+    response.delete_cookie(
+        key="careeros_refresh",
+        domain=settings.COOKIE_DOMAIN,
+        path="/api/v1/auth",
+    )
 
 
 @router.get("/me", response_model=UserResponse)

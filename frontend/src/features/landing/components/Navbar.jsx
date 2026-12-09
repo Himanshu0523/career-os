@@ -1,13 +1,12 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Menu, X, ArrowUpRight } from "lucide-react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
 
 const navigation = [
   { label: "Features", href: "#features" },
   { label: "How It Works", href: "#how-it-works" },
   { label: "Architecture", href: "#architecture" },
-  { label: "Roadmap", href: "#roadmap", dropdown: true },
 ];
 
 export default function Navbar() {
@@ -37,19 +36,26 @@ export default function Navbar() {
               className="flex items-center gap-1 text-sm font-medium text-slate-700 transition hover:text-violet-700"
             >
               {item.label}
-              {item.dropdown && <ChevronDown size={14} />}
             </a>
           ))}
         </div>
 
         {/* Desktop CTA */}
-        <Link
-          to="/register"
-          className="hidden items-center gap-2 rounded-full border border-white/70 bg-white/70 px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:bg-white lg:flex"
-        >
-          Start Assessment
-          <ArrowUpRight size={16} />
-        </Link>
+        <div className="hidden items-center gap-3 lg:flex">
+          <Link
+            to="/login"
+            className="px-4 py-2 text-sm font-semibold text-slate-700 transition hover:text-violet-700"
+          >
+            Sign In
+          </Link>
+          <Link
+            to="/register"
+            className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:bg-white"
+          >
+            Start Assessment
+            <ArrowUpRight size={16} />
+          </Link>
+        </div>
 
         {/* Mobile menu button */}
         <button
@@ -78,9 +84,17 @@ export default function Navbar() {
               ))}
 
               <Link
+                to="/login"
+                onClick={closeMenu}
+                className="mt-1 flex items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-violet-300"
+              >
+                Sign In
+              </Link>
+
+              <Link
                 to="/register"
                 onClick={closeMenu}
-                className="mt-1 flex items-center justify-center gap-2 rounded-full bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
+                className="flex items-center justify-center gap-2 rounded-full bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
               >
                 Start Assessment
                 <ArrowUpRight size={16} />
