@@ -27,22 +27,32 @@ export default function SkillGapPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadInitialData();
-  }, []);
+    let active = true;
 
-  async function loadInitialData() {
-    try {
-      const [careerData, reportData] = await Promise.all([
-        getCareers({ page: 1, page_size: 100 }),
-        getSkillGapReports(),
-      ]);
+    async function loadInitialData() {
+      try {
+        const [careerData, reportData] = await Promise.all([
+          getCareers({ page: 1, page_size: 100 }),
+          getSkillGapReports(),
+        ]);
 
-      setCareers(careerData.items || []);
-      setHistory(reportData || []);
-    } catch {
-      setError("Unable to load careers or previous reports.");
+        if (active) {
+          setCareers(careerData.items || []);
+          setHistory(reportData || []);
+        }
+      } catch {
+        if (active) {
+          setError("Unable to load careers or previous reports.");
+        }
+      }
     }
-  }
+
+    loadInitialData();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleAnalyze() {
     if (!careerId) {

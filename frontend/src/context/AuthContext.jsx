@@ -3,6 +3,7 @@ import { AuthContext } from "./useAuth";
 import {
   getCurrentUser,
   loginUser,
+  logoutUser,
   registerUser,
   refreshAccessToken,
   clearAuthentication,
@@ -33,8 +34,12 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
-    clearAuthentication();
-    setUser(null);
+    try {
+      await logoutUser();
+    } finally {
+      clearAuthentication();
+      setUser(null);
+    }
   };
 
   useEffect(() => {
@@ -63,9 +68,5 @@ export const AuthProvider = ({ children }) => {
     refreshUser: loadCurrentUser,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

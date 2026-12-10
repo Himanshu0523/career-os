@@ -4,7 +4,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.skill_gap_report import SkillGapReport
+from app.models.skill_gap_report import SkillGapItem, SkillGapReport
 
 
 def create_report(db: Session, report: SkillGapReport):
@@ -21,7 +21,11 @@ def create_report(db: Session, report: SkillGapReport):
 def get_user_reports(db: Session, user_id: uuid.UUID):
     statement = (
         select(SkillGapReport)
-        .options(selectinload(SkillGapReport.items))
+        .options(
+            selectinload(SkillGapReport.items).selectinload(
+                SkillGapItem.skill
+            )
+        )
         .where(SkillGapReport.user_id == user_id)
         .order_by(SkillGapReport.created_at.desc())
     )
@@ -36,7 +40,11 @@ def get_user_report(
 ):
     statement = (
         select(SkillGapReport)
-        .options(selectinload(SkillGapReport.items))
+        .options(
+            selectinload(SkillGapReport.items).selectinload(
+                SkillGapItem.skill
+            )
+        )
         .where(
             SkillGapReport.id == report_id,
             SkillGapReport.user_id == user_id,

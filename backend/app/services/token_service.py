@@ -84,3 +84,27 @@ def rotate_refresh_session(
         new_access_token,
         new_refresh_token,
     )
+
+
+def revoke_refresh_session(
+    db: Session,
+    raw_token: str | None,
+) -> None:
+    """Revoke an existing refresh session if present."""
+
+    if not raw_token:
+        return
+
+    token_hash = hash_refresh_token(raw_token)
+    session = db.scalar(
+        select(RefreshSession).where(
+            RefreshSession.token_hash == token_hash,
+            RefreshSession.revoked_at.is_(None),
+        )
+    )
+
+    if session is None:
+        return
+
+    session.revoked_at = datetime.now(timezone.utc)
+    db.commit()

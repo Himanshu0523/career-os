@@ -1,11 +1,13 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   getCareerCategories,
   getCareers,
 } from "../../../services/careerService";
 
 export default function CareerCatalogPage() {
+  const navigate = useNavigate();
   const [careers, setCareers] = useState([]);
   const [categories, setCategories] = useState([]);
 
@@ -212,9 +214,7 @@ export default function CareerCatalogPage() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      window.location.href = `/careers/${career.slug}`;
-                    }}
+                    onClick={() => navigate(`/careers/${career.slug}`)}
                     className="mt-5 w-full rounded-lg border border-indigo-500/50 px-4 py-2.5 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-600 hover:text-white"
                   >
                     View career details

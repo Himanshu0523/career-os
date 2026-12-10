@@ -32,3 +32,20 @@ def test_me_returns_authenticated_user():
         assert "password_hash" not in response.json()
     finally:
         app.dependency_overrides.clear()
+
+
+def test_logout_revokes_session_and_clears_cookie():
+    mock_db = MagicMock()
+    app.dependency_overrides[get_db] = lambda: mock_db
+
+    try:
+        with patch("app.api.v1.auth.revoke_refresh_session") as mock_revoke:
+            client = TestClient(app)
+            client.cookies.set("careeros_refresh", "sample-refresh-token")
+            response = client.post("/api/v1/auth/logout")
+
+        assert response.status_code == 204
+        mock_revoke.assert_called_once_with(mock_db, "sample-refresh-token")
+        assert "careeros_refresh=" in response.headers.get("set-cookie", "")
+    finally:
+        app.dependency_overrides.clear()

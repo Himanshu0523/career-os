@@ -1,5 +1,5 @@
-import uuid
-from datetime import datetime, timezone
+﻿import uuid
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import HTTPException, status
@@ -85,9 +85,17 @@ def start_assessment(db: Session, user_id: uuid.UUID, assessment_id: uuid.UUID):
     if not questions:
         raise HTTPException(status_code=400, detail="Assessment has no questions")
 
+    # Capture one UTC timestamp for a consistent start and deadline.
+    started_at = datetime.now(timezone.utc)
+    expires_at = started_at + timedelta(
+        minutes=assessment.duration_minutes
+    )
+
     attempt = AssessmentAttempt(
         user_id=user_id,
         assessment_id=assessment_id,
+        started_at=started_at,
+        expires_at=expires_at,
     )
 
     db.add(attempt)
@@ -97,17 +105,20 @@ def start_assessment(db: Session, user_id: uuid.UUID, assessment_id: uuid.UUID):
     return attempt, assessment, questions
 
 
-def submit_assessment(
+def save_assessment_answer(
     db: Session,
     user_id: uuid.UUID,
     attempt_id: uuid.UUID,
-    submitted_answers: list,
+    question_id: uuid.UUID,
+    selected_option: str,
 ):
     attempt = db.scalar(
-        select(AssessmentAttempt).where(
+        select(AssessmentAttempt)
+        .where(
             AssessmentAttempt.id == attempt_id,
             AssessmentAttempt.user_id == user_id,
         )
+        .with_for_update()
     )
 
     if not attempt:
@@ -116,6 +127,86 @@ def submit_assessment(
     if attempt.status != "in_progress":
         raise HTTPException(status_code=409, detail="Assessment already submitted")
 
+    now = datetime.now(timezone.utc)
+    if now >= attempt.expires_at:
+        raise HTTPException(status_code=410, detail="Assessment time has expired")
+
+    question = db.scalar(
+        select(AssessmentQuestion).where(
+            AssessmentQuestion.id == question_id,
+            AssessmentQuestion.assessment_id == attempt.assessment_id,
+        )
+    )
+
+    if not question:
+        raise HTTPException(
+            status_code=400,
+            detail="Question does not belong to this assessment",
+        )
+
+    saved_answer = db.scalar(
+        select(AssessmentAnswer).where(
+            AssessmentAnswer.attempt_id == attempt_id,
+            AssessmentAnswer.question_id == question_id,
+        )
+    )
+
+    is_correct = selected_option == question.correct_option
+    marks_awarded = question.marks if is_correct else 0
+
+    if saved_answer:
+        saved_answer.selected_option = selected_option
+        saved_answer.is_correct = is_correct
+        saved_answer.marks_awarded = marks_awarded
+    else:
+        saved_answer = AssessmentAnswer(
+            attempt_id=attempt_id,
+            question_id=question_id,
+            selected_option=selected_option,
+            is_correct=is_correct,
+            marks_awarded=marks_awarded,
+        )
+        db.add(saved_answer)
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(saved_answer)
+
+    return {
+        "message": "Answer saved",
+        "question_id": saved_answer.question_id,
+        "selected_option": saved_answer.selected_option,
+    }
+
+
+def submit_assessment(
+    db: Session,
+    user_id: uuid.UUID,
+    attempt_id: uuid.UUID,
+    submitted_answers: list,
+):
+    attempt = db.scalar(
+        select(AssessmentAttempt)
+        .where(
+            AssessmentAttempt.id == attempt_id,
+            AssessmentAttempt.user_id == user_id,
+        )
+        .with_for_update()
+    )
+
+    if not attempt:
+        raise HTTPException(status_code=404, detail="Attempt not found")
+
+    if attempt.status != "in_progress":
+        raise HTTPException(status_code=409, detail="Assessment already submitted")
+
+    now = datetime.now(timezone.utc)
+
+    # Load all questions and previously saved answers.
     questions = list(
         db.scalars(
             select(AssessmentQuestion).where(
@@ -124,51 +215,37 @@ def submit_assessment(
         ).all()
     )
 
-    question_map = {question.id: question for question in questions}
-    answer_map = {}
-
-    for answer in submitted_answers:
-        if answer.question_id not in question_map:
-            raise HTTPException(
-                status_code=400,
-                detail="Submitted question does not belong to this assessment",
+    saved_answers = list(
+        db.scalars(
+            select(AssessmentAnswer).where(
+                AssessmentAnswer.attempt_id == attempt_id
             )
+        ).all()
+    )
 
-        if answer.question_id in answer_map:
-            raise HTTPException(
-                status_code=400,
-                detail="Duplicate question answer",
-            )
-
-        answer_map[answer.question_id] = answer.selected_option
-
-    if len(answer_map) != len(question_map):
-        raise HTTPException(
-            status_code=400,
-            detail="Please answer every assessment question",
-        )
+    answer_map = {
+        answer.question_id: answer
+        for answer in saved_answers
+    }
 
     score = 0
     total_marks = 0
     result_answers = []
 
     for question in questions:
-        selected = answer_map[question.id]
-        correct = selected == question.correct_option
+        saved_answer = answer_map.get(question.id)
+
+        selected = (
+            saved_answer.selected_option
+            if saved_answer
+            else None
+        )
+
+        correct = selected is not None and selected == question.correct_option
         awarded = question.marks if correct else 0
 
         score += awarded
         total_marks += question.marks
-
-        db.add(
-            AssessmentAnswer(
-                attempt_id=attempt.id,
-                question_id=question.id,
-                selected_option=selected,
-                is_correct=correct,
-                marks_awarded=awarded,
-            )
-        )
 
         result_answers.append({
             "question_id": question.id,
@@ -189,7 +266,7 @@ def submit_assessment(
     attempt.total_marks = total_marks
     attempt.percentage = percentage
     attempt.status = "submitted"
-    attempt.submitted_at = datetime.now(timezone.utc)
+    attempt.submitted_at = now
 
     # Update skill proficiency using this assessment's evidence.
     assessment = db.get(Assessment, attempt.assessment_id)
