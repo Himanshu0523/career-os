@@ -11,23 +11,23 @@ export default function SaveProjectButton({
   const [error, setError] = useState("");
 
   async function handleSave() {
-    if (saved || loading) return;
+      if (saved || loading) return;
 
-    try {
-      setLoading(true);
-      setError("");
+      try {
+        setLoading(true);
+        setError("");
 
-      await saveProject(projectId);
-      setSaved(true);
-    } catch (err) {
-      // The backend returns the existing record for duplicate saves.
-      // A failed request should remain retryable.
-      setError(
-        err.response?.data?.detail || "Unable to save project."
-      );
-    } finally {
-      setLoading(false);
-    }
+        await saveProject(projectId);
+        setSaved(true);
+      } catch (err) {
+        // The backend returns the existing record for duplicate saves.
+        // A failed request should remain retryable.
+        setError(
+          err.response?.data?.detail || "Unable to save project."
+        );
+      } finally {
+        setLoading(false);
+      }
   }
 
   return (

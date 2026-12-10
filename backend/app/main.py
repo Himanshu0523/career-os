@@ -32,3 +32,5 @@ async def root():
         "message": "Welcome to CareerOS API",
         "status": "running",
     }
+    
+# python -m uvicorn app.main:app --reload
