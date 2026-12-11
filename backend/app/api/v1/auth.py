@@ -21,6 +21,25 @@ from app.services.token_service import (
 )
 
 
+def _refresh_cookie_options() -> dict:
+    """Return cookie flags that work across the Vercel -> Render split.
+
+    The refresh cookie is set by the API on a different site than the SPA.
+    SameSite=Lax blocks it on cross-site XHR, which logs the user out on every
+    full page load. Production browsers require SameSite=None plus Secure for
+    that cookie; local development keeps Lax so it still works over http://.
+    """
+    frontend_url = (settings.FRONTEND_URL or "").strip()
+    is_production = (
+        settings.APP_ENV.lower() == "production"
+        or frontend_url.startswith("https://")
+    )
+    return {
+        "secure": is_production,
+        "samesite": "none" if is_production else "lax",
+    }
+
+
 
 
 router = APIRouter(
@@ -72,8 +91,7 @@ def login(
             key="careeros_refresh",
             value=refresh_token,
             httponly=True,
-            secure=settings.COOKIE_SECURE,
-            samesite=settings.COOKIE_SAMESITE,
+            **_refresh_cookie_options(),
             domain=settings.COOKIE_DOMAIN,
             max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
             path="/api/v1/auth",
@@ -123,8 +141,7 @@ def refresh_tokens(
             key="careeros_refresh",
             value=new_refresh_token,
             httponly=True,
-            secure=settings.COOKIE_SECURE,
-            samesite=settings.COOKIE_SAMESITE,
+            **_refresh_cookie_options(),
             domain=settings.COOKIE_DOMAIN,
             max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
             path="/api/v1/auth",
