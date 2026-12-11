@@ -1,10 +1,8 @@
-
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import BrandLogo from "../../../components/common/BrandLogo";
+import Header from "../../../components/layout/Header";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   XCircle,
   Flag,
@@ -37,10 +35,7 @@ export default function AssessmentReviewPage() {
 
   // Result lookup by question ID
   const answerMap = new Map(
-    (result?.answers || []).map((answer) => [
-      answer.question_id,
-      answer,
-    ])
+    (result?.answers || []).map((answer) => [answer.question_id, answer]),
   );
 
   // Combine original question data with submitted results
@@ -71,30 +66,29 @@ export default function AssessmentReviewPage() {
 
   // Current question within the filtered list
   const currentQuestion =
-    filteredQuestions.find(
-      (question) => question.id === currentQuestionId
-    ) || filteredQuestions[0];
+    filteredQuestions.find((question) => question.id === currentQuestionId) ||
+    filteredQuestions[0];
 
   const currentFilteredIndex = currentQuestion
     ? filteredQuestions.findIndex(
-        (question) => question.id === currentQuestion.id
+        (question) => question.id === currentQuestion.id,
       )
     : -1;
 
   const correctCount = reviewItems.filter(
-    (question) => question.status === "correct"
+    (question) => question.status === "correct",
   ).length;
 
   const incorrectCount = reviewItems.filter(
-    (question) => question.status === "incorrect"
+    (question) => question.status === "incorrect",
   ).length;
 
   const unansweredCount = reviewItems.filter(
-    (question) => question.status === "unanswered"
+    (question) => question.status === "unanswered",
   ).length;
 
   const flaggedCount = reviewItems.filter(
-    (question) => question.isFlagged
+    (question) => question.isFlagged,
   ).length;
 
   function changeFilter(value) {
@@ -108,17 +102,13 @@ export default function AssessmentReviewPage() {
 
   function goPrevious() {
     if (currentFilteredIndex > 0) {
-      setCurrentQuestionId(
-        filteredQuestions[currentFilteredIndex - 1].id
-      );
+      setCurrentQuestionId(filteredQuestions[currentFilteredIndex - 1].id);
     }
   }
 
   function goNext() {
     if (currentFilteredIndex < filteredQuestions.length - 1) {
-      setCurrentQuestionId(
-        filteredQuestions[currentFilteredIndex + 1].id
-      );
+      setCurrentQuestionId(filteredQuestions[currentFilteredIndex + 1].id);
     }
   }
 
@@ -133,18 +123,15 @@ export default function AssessmentReviewPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <AlertCircle
-            className="mx-auto mb-4 text-amber-500"
-            size={42}
-          />
+          <AlertCircle className="mx-auto mb-4 text-amber-500" size={42} />
 
           <h1 className="text-2xl font-bold text-slate-900">
             Review unavailable
           </h1>
 
           <p className="mt-2 text-sm leading-relaxed text-slate-500">
-            The question review data is not available in this session.
-            Please complete an assessment to access its detailed review.
+            The question review data is not available in this session. Please
+            complete an assessment to access its detailed review.
           </p>
 
           <button
@@ -161,56 +148,35 @@ export default function AssessmentReviewPage() {
   const selectedOption = currentQuestion?.answer?.selected_option;
   const correctOption = currentQuestion?.answer?.correct_option;
 
-  const selectedText = getOptionText(
-    currentQuestion || {},
-    selectedOption
-  );
+  const selectedText = getOptionText(currentQuestion || {}, selectedOption);
 
-  const correctText = getOptionText(
-    currentQuestion || {},
-    correctOption
-  );
+  const correctText = getOptionText(currentQuestion || {}, correctOption);
 
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-violet-100/60 via-slate-50 to-blue-50 pb-12 font-sans">
-
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-white/70 bg-white/90 shadow-sm backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <BrandLogo size="sm" />
-
-          <button
-            onClick={() => navigate("/assessments/result", { state })}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            <ArrowLeft size={16} />
-            Back to Results
-          </button>
-        </div>
-      </header>
-
       <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
-
-        {/* Page Heading */}
-        <section className="mb-7">
-          <div className="flex items-center gap-2 text-sm font-semibold text-violet-600">
-            <BookOpen size={17} />
-            Assessment Review
-          </div>
-
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
-            Review Your Answers
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            {assessment?.title || "Assessment"} · Review your responses and
-            understand the correct answers.
-          </p>
-        </section>
+        <Header
+          eyebrow={
+            <>
+              <BookOpen size={17} />
+              Assessment Review
+            </>
+          }
+          title="Review Your Answers"
+          description={`${assessment?.title || "Assessment"} · Review your responses and understand the correct answers.`}
+          actions={
+            <button
+              onClick={() => navigate("/assessments/result", { state })}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <ArrowLeft size={16} />
+              Back to Results
+            </button>
+          }
+        />
 
         {/* Summary */}
         <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-
           <div className="rounded-2xl border border-white bg-white p-4 shadow-sm">
             <p className="text-xs font-medium text-slate-500">
               Total Questions
@@ -221,27 +187,21 @@ export default function AssessmentReviewPage() {
           </div>
 
           <div className="rounded-2xl border border-white bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium text-slate-500">
-              Correct
-            </p>
+            <p className="text-xs font-medium text-slate-500">Correct</p>
             <p className="mt-2 text-2xl font-bold text-emerald-600">
               {correctCount}
             </p>
           </div>
 
           <div className="rounded-2xl border border-white bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium text-slate-500">
-              Incorrect
-            </p>
+            <p className="text-xs font-medium text-slate-500">Incorrect</p>
             <p className="mt-2 text-2xl font-bold text-red-600">
               {incorrectCount}
             </p>
           </div>
 
           <div className="rounded-2xl border border-white bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium text-slate-500">
-              Unanswered
-            </p>
+            <p className="text-xs font-medium text-slate-500">Unanswered</p>
             <p className="mt-2 text-2xl font-bold text-slate-700">
               {unansweredCount}
             </p>
@@ -277,17 +237,16 @@ export default function AssessmentReviewPage() {
 
         {/* Review Layout */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-
           {/* Question Details */}
           <section className="overflow-hidden rounded-2xl border border-white bg-white shadow-sm lg:col-span-8">
-
             {currentQuestion ? (
               <>
                 {/* Question Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5 sm:p-6">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Question {currentQuestion.index + 1} of {reviewItems.length}
+                      Question {currentQuestion.index + 1} of{" "}
+                      {reviewItems.length}
                     </p>
 
                     <h2 className="mt-1 text-lg font-bold text-slate-900">
@@ -331,17 +290,13 @@ export default function AssessmentReviewPage() {
 
                 {/* Question Body */}
                 <div className="p-5 sm:p-7">
-
                   <p className="text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
                     {currentQuestion.question_text}
                   </p>
 
                   <div className="mt-6 space-y-3">
                     {["A", "B", "C", "D"].map((option) => {
-                      const optionText = getOptionText(
-                        currentQuestion,
-                        option
-                      );
+                      const optionText = getOptionText(currentQuestion, option);
 
                       const isSelected = selectedOption === option;
                       const isCorrect = correctOption === option;
@@ -353,8 +308,7 @@ export default function AssessmentReviewPage() {
                         optionStyle =
                           "border-emerald-400 bg-emerald-50 text-emerald-900";
                       } else if (isSelected) {
-                        optionStyle =
-                          "border-red-400 bg-red-50 text-red-900";
+                        optionStyle = "border-red-400 bg-red-50 text-red-900";
                       }
 
                       return (
@@ -392,7 +346,6 @@ export default function AssessmentReviewPage() {
 
                   {/* Answer Details */}
                   <div className="mt-6 grid gap-3 sm:grid-cols-2">
-
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                       <p className="text-xs font-semibold text-slate-500">
                         Your Answer
@@ -416,7 +369,6 @@ export default function AssessmentReviewPage() {
                           : "Correct answer unavailable"}
                       </p>
                     </div>
-
                   </div>
 
                   {/* Explanation */}
@@ -428,6 +380,7 @@ export default function AssessmentReviewPage() {
 
                     <p className="mt-2 text-sm leading-relaxed text-violet-900/80">
                       {currentQuestion.answer?.explanation ||
+                        currentQuestion.explanation ||
                         "No explanation is available for this question."}
                     </p>
                   </div>
@@ -439,7 +392,8 @@ export default function AssessmentReviewPage() {
                     </span>
 
                     <span className="font-bold text-slate-900">
-                      {currentQuestion.answer?.marks_awarded ?? 0} / {currentQuestion.marks}
+                      {currentQuestion.answer?.marks_awarded ?? 0} /{" "}
+                      {currentQuestion.marks}
                     </span>
                   </div>
                 </div>
@@ -478,9 +432,7 @@ export default function AssessmentReviewPage() {
                   size={34}
                 />
 
-                <h2 className="font-bold text-slate-800">
-                  No questions found
-                </h2>
+                <h2 className="font-bold text-slate-800">No questions found</h2>
 
                 <p className="mt-2 text-sm text-slate-500">
                   There are no questions matching this filter.
@@ -498,7 +450,6 @@ export default function AssessmentReviewPage() {
 
           {/* Question Navigator */}
           <aside className="rounded-2xl border border-white bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:col-span-4">
-
             <h2 className="flex items-center gap-2 font-bold text-slate-900">
               <LayoutGrid size={19} />
               Question Navigator
@@ -510,8 +461,7 @@ export default function AssessmentReviewPage() {
 
             <div className="mt-5 grid grid-cols-5 gap-2 sm:grid-cols-7 lg:grid-cols-5">
               {filteredQuestions.map((question) => {
-                const isCurrent =
-                  currentQuestion?.id === question.id;
+                const isCurrent = currentQuestion?.id === question.id;
 
                 const statusStyle = {
                   correct: "bg-emerald-500 text-white",
@@ -526,9 +476,7 @@ export default function AssessmentReviewPage() {
                     title={`Question ${question.index + 1}: ${question.status}`}
                     aria-label={`Review question ${question.index + 1}`}
                     className={`relative flex h-10 items-center justify-center rounded-lg text-sm font-bold transition ${
-                      isCurrent
-                        ? "ring-2 ring-violet-500 ring-offset-2"
-                        : ""
+                      isCurrent ? "ring-2 ring-violet-500 ring-offset-2" : ""
                     } ${statusStyle[question.status]}`}
                   >
                     {question.index + 1}
@@ -579,7 +527,6 @@ export default function AssessmentReviewPage() {
                 <strong className="text-slate-800">{flaggedCount}</strong>
               </div>
             </div>
-
           </aside>
         </div>
 
@@ -593,7 +540,6 @@ export default function AssessmentReviewPage() {
             Back to Assessments
           </button>
         </div>
-
       </div>
     </main>
   );

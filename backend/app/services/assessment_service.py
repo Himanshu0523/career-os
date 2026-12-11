@@ -302,9 +302,10 @@ def submit_assessment(
         "correct_answers": sum(a["is_correct"] for a in result_answers),
         "total_questions": len(questions),
         "submitted_at": attempt.submitted_at,
+        "integrity_score": attempt.integrity_score,
+        "integrity_flag": attempt.integrity_flag,
         "answers": result_answers,
     }
-
 
 def get_assessment_history(db: Session, user_id: uuid.UUID):
     rows = db.execute(
@@ -324,6 +325,8 @@ def get_assessment_history(db: Session, user_id: uuid.UUID):
             "percentage": attempt.percentage,
             "status": attempt.status,
             "submitted_at": attempt.submitted_at,
+            "integrity_score": attempt.integrity_score,
+            "integrity_flag": attempt.integrity_flag,
         }
         for attempt, title in rows
     ]

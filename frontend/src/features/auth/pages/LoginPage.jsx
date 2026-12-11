@@ -1,17 +1,16 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  ChevronRight,
-  Compass,
+  ArrowLeft,
+  ArrowRight,
   Eye,
   EyeOff,
-  LineChart,
-  Sparkles,
-  Target,
-  UserCheck,
+  LayoutDashboard,
+  MonitorSmartphone,
+  Puzzle,
+  Route,
 } from "lucide-react";
 import { useAuth } from "../../../context/useAuth";
-import BrandLogo from "../../../components/common/BrandLogo";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -27,6 +26,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true); 
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -55,249 +55,244 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="grid min-h-screen bg-white text-slate-900 lg:grid-cols-2">
-      {/* Left: Login Form */}
-      <section className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
-        <div>
-          <BrandLogo to="/" />
-        </div>
+    <main className="min-h-screen bg-radial-[at_top_left] from-purple-100 via-white to-blue-50 text-slate-900">
+      
+      {/* Top Navigation Bar */}
+      <div className="w-full bg-linear-to-r from-[#fdf4f8] to-[#f0f5ff] px-4 py-4 sm:px-8">
+        <nav className="mx-auto flex w-full max-w-300 items-center justify-between rounded-2xl bg-white/80 px-6 py-3 shadow-sm backdrop-blur-md border border-white/50">
+          {/* Left Side: Logo & Back Button */}
+          <div className="flex items-center gap-4 sm:gap-6">
+            <Link to="/" className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600 text-white shadow-sm">
+                <LayoutDashboard size={18} />
+              </div>
+              <span className="text-xl font-bold tracking-tight text-slate-900">
+                Career<span className="text-violet-600">OS</span>
+              </span>
+            </Link>
+            <div className="hidden h-6 w-px bg-slate-200 sm:block" />
+            <Link to="/" className="hidden items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800 sm:flex">
+              <ArrowLeft size={16} />
+              Back to Home
+            </Link>
+          </div>
 
-        <div className="mx-auto my-10 w-full max-w-md">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            Welcome back
+          {/* Right Side: Sign Up Link */}
+          <div className="text-sm font-medium text-slate-600">
+            Don't have an account?{" "}
+            <Link to="/register" className="font-semibold text-violet-600 hover:text-violet-700">
+              Sign up
+            </Link>
+          </div>
+        </nav>
+      </div>
+
+      {/* Main Content Area */}
+      <div className="mx-auto flex w-full max-w-300 flex-col items-center justify-between gap-12 px-6 py-12 lg:flex-row lg:items-center lg:gap-8 lg:py-24">
+        
+        {/* Left Column: Value Proposition & Features */}
+        <section className="flex w-full flex-col lg:w-1/2 lg:pr-10">
+          <h1 className="text-4xl font-bold leading-[1.15] tracking-tight text-slate-900 sm:text-[3.25rem]">
+            Build your <span className="text-violet-600">measurable</span><br />
+            career journey
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Continue mapping your career journey.
+          <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-slate-600">
+            Bridge your skill gaps, master in-demand technologies, and land your target role with an AI-guided development path.
           </p>
 
-          {location.state?.message && (
-            <p className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-              {location.state.message}
-            </p>
-          )}
-
-          {infoMessage && (
-            <p className="mt-5 rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-violet-700">
-              {infoMessage}
-            </p>
-          )}
-
-          {error && (
-            <p
-              role="alert"
-              className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-            >
-              {error}
-            </p>
-          )}
-
-          {/* OAuth buttons */}
-          <div className="mt-6 space-y-2.5">
-            <button
-              type="button"
-              onClick={() => handleSocialUnavailable("Google")}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
-            >
-              <span className="font-bold text-rose-500">G</span>
-              Continue with Google
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSocialUnavailable("LinkedIn")}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
-            >
-              <span className="rounded bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                in
+          <div className="mt-10 space-y-4">
+            {/* Feature 1 */}
+            <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-sm shadow-slate-200/50">
+              <div className="flex items-center gap-5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-600">
+                  <MonitorSmartphone size={24} />
+                </div>
+                <div>
+                  <h3 className="text-[16px] font-bold text-slate-900">
+                    <span className="text-slate-500 mr-1">1.</span> Assess Your Skills
+                  </h3>
+                  <p className="mt-1 text-[14px] text-slate-500">
+                    Take technical assessments across Full-Stack, AI/ML, and System Design.
+                  </p>
+                </div>
+              </div>
+              <span className="hidden shrink-0 rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600 sm:block ml-4">
+                30+ Assessments
               </span>
-              Continue with LinkedIn
-            </button>
-          </div>
-
-          <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>or with email</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="block text-xs font-semibold text-slate-700"
-              >
-                Email Address
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={(event) =>
-                  setForm({ ...form, email: event.target.value })
-                }
-                placeholder="you@example.com"
-                required
-                autoComplete="email"
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-              />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-semibold text-slate-700"
-                >
+            {/* Feature 2 */}
+            <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-sm shadow-slate-200/50">
+              <div className="flex items-center gap-5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-600">
+                  <Puzzle size={24} />
+                </div>
+                <div>
+                  <h3 className="text-[16px] font-bold text-slate-900">
+                    <span className="text-slate-500 mr-1">2.</span> Uncover Skill Gaps
+                  </h3>
+                  <p className="mt-1 text-[14px] text-slate-500">
+                    Map your performance against real-world industry benchmarks.
+                  </p>
+                </div>
+              </div>
+              <span className="hidden shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-600 sm:block ml-4">
+                Role-Matched
+              </span>
+            </div>
+
+            {/* Feature 3 */}
+            <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-sm shadow-slate-200/50">
+              <div className="flex items-center gap-5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                  <Route size={24} />
+                </div>
+                <div>
+                  <h3 className="text-[16px] font-bold text-slate-900">
+                    <span className="text-slate-500 mr-1">3.</span> Follow Your AI Roadmap
+                  </h3>
+                  <p className="mt-1 text-[14px] text-slate-500">
+                    Unlock a personalized 4-week learning path and capstone project.
+                  </p>
+                </div>
+              </div>
+              <span className="hidden shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600 sm:block ml-4">
+                Milestone-Based
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Right Column: Login Card */}
+        <section className="w-full max-w-110 rounded-3xl bg-white p-8 shadow-xl shadow-violet-100 border border-white sm:p-10 lg:w-110">
+          <div className="mx-auto w-full">
+            <h2 className="text-[28px] font-bold text-slate-900">Welcome back</h2>
+            <p className="mt-1.5 text-[15px] text-slate-500">
+              Sign in to your CareerOS account.
+            </p>
+
+            {error && (
+              <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {error}
+              </p>
+            )}
+            {infoMessage && (
+              <p className="mt-4 rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-violet-700">
+                {infoMessage}
+              </p>
+            )}
+
+            {/* Social Buttons (Top) */}
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleSocialUnavailable("Google")}
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+              >
+                <span className="text-lg font-bold text-[#ea4335]">G</span>
+                Sign in with Google
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSocialUnavailable("GitHub")}
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+              >
+                <svg className="h-4.5 w-4.5" fill="currentColor" viewBox="0 0 24 24">
+                  <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
+                </svg>
+                Sign in with GitHub
+              </button>
+            </div>
+
+            <div className="my-6 flex items-center gap-4 text-[12px] font-medium tracking-wide text-slate-400">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span>OR SIGN IN WITH EMAIL</span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="login-email" className="block text-[14px] font-semibold text-slate-700">
+                  Email Address
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={(event) => setForm({ ...form, email: event.target.value })}
+                  placeholder="name@example.com"
+                  required
+                  autoComplete="email"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-[15px] text-slate-900 shadow-sm outline-none transition focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="block text-[14px] font-semibold text-slate-700">
                   Password
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    value={form.password}
+                    onChange={(event) => setForm({ ...form, password: event.target.value })}
+                    placeholder="••••••••"
+                    required
+                    autoComplete="current-password"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-3.5 pr-10 text-[15px] text-slate-900 shadow-sm outline-none transition focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+                  />
+                  <span className="text-[13px] text-slate-600">Remember me</span>
                 </label>
                 <button
                   type="button"
-                  onClick={() =>
-                    setInfoMessage(
-                      "Use the password you created during registration to sign in."
-                    )
-                  }
-                  className="text-xs font-medium text-violet-600 hover:text-violet-700"
+                  onClick={() => setInfoMessage("Please contact support to reset your password.")}
+                  className="text-[13px] font-medium text-violet-600 hover:text-violet-700"
                 >
-                  Forgot?
+                  Forgot password?
                 </button>
               </div>
 
-              <div className="relative mt-1.5">
-                <input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={form.password}
-                  onChange={(event) =>
-                    setForm({ ...form, password: event.target.value })
-                  }
-                  placeholder="Enter your password"
-                  required
-                  autoComplete="current-password"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-sm text-slate-900 shadow-xs outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#7c3aed] to-[#4f46e5] px-4 py-3.5 text-[15px] font-semibold text-white shadow-md shadow-violet-200 transition hover:from-[#6d28d9] hover:to-[#4338ca] disabled:opacity-60 mt-2"
+              >
+                {loading ? "Signing in..." : "Sign In"}
+                {!loading && <ArrowRight size={18} />}
+              </button>
+            </form>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-2 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-violet-200 transition hover:from-violet-700 hover:to-indigo-700 disabled:opacity-60"
-            >
-              {loading ? "Signing in..." : "Sign In to CareerOS"}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-slate-500">
-            New to CareerOS?{" "}
-            <Link
-              className="font-semibold text-violet-600 hover:text-violet-700"
-              to="/register"
-            >
-              Create an account
-            </Link>
-          </p>
-        </div>
-
-        <p className="text-xs text-slate-400">
-          © {new Date().getFullYear()} CareerOS
-        </p>
-      </section>
-
-      {/* Right: Pastel Glassmorphic Showcase */}
-      <aside className="relative hidden flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-100 p-12 lg:flex">
-        <div className="pointer-events-none absolute -left-20 top-12 h-72 w-72 rounded-full bg-violet-300/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 right-10 h-80 w-80 rounded-full bg-sky-300/30 blur-3xl" />
-
-        <div className="relative w-full max-w-md rounded-3xl border border-white/80 bg-white/65 p-6 shadow-xl shadow-violet-200/40 backdrop-blur-2xl">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-            <span>AI Career Path: 68% Complete</span>
-            <ChevronRight size={15} className="text-slate-400" />
+            <p className="mt-6 text-center text-[14px] text-slate-500">
+              Don't have an account?{" "}
+              <Link to="/register" className="font-semibold text-violet-600 hover:text-violet-700">
+                Sign up
+              </Link>
+            </p>
           </div>
-
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-200/80">
-            <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-violet-600 to-indigo-500" />
-          </div>
-
-          {/* Connected milestone preview */}
-          <div className="relative mt-6 grid grid-cols-2 gap-4">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-white bg-white/85 p-3 shadow-xs">
-              <span className="rounded-lg bg-violet-100 p-1.5 text-violet-600">
-                <UserCheck size={15} />
-              </span>
-              <span className="text-xs font-semibold text-slate-700">
-                Create Profile
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5 rounded-2xl border border-white bg-white/85 p-3 shadow-xs">
-              <span className="rounded-lg bg-blue-100 p-1.5 text-blue-600">
-                <Target size={15} />
-              </span>
-              <span className="text-xs font-semibold text-slate-700">
-                Skill Assessment
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5 rounded-2xl border border-white bg-white/85 p-3 shadow-xs">
-              <span className="rounded-lg bg-emerald-100 p-1.5 text-emerald-600">
-                <LineChart size={15} />
-              </span>
-              <span className="text-xs font-semibold text-slate-700">
-                Skill Gap
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5 rounded-2xl border border-white bg-white/85 p-3 shadow-xs">
-              <span className="rounded-lg bg-amber-100 p-1.5 text-amber-600">
-                <Compass size={15} />
-              </span>
-              <span className="text-xs font-semibold text-slate-700">
-                Career Roadmap
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative mt-10 max-w-md text-center">
-          <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/60 px-3 py-1 text-xs font-semibold text-violet-700">
-            <Sparkles size={13} />
-            Structured Growth
-          </div>
-
-          <h2 className="text-2xl font-bold leading-snug text-slate-900">
-            Turn career confusion into a{" "}
-            <span className="text-violet-600">measurable journey</span>
-          </h2>
-
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Assess your skills, identify priority gaps, and track real-world
-            projects toward your target tech role.
-          </p>
-
-          <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-            <span className="rounded-full bg-violet-100 px-3.5 py-1 text-xs font-semibold text-violet-700">
-              Engineering
-            </span>
-            <span className="rounded-full bg-emerald-100 px-3.5 py-1 text-xs font-semibold text-emerald-700">
-              Data &amp; AI
-            </span>
-            <span className="rounded-full bg-amber-100 px-3.5 py-1 text-xs font-semibold text-amber-700">
-              Cloud &amp; Product
-            </span>
-          </div>
-        </div>
-      </aside>
+        </section>
+      </div>
     </main>
   );
 }

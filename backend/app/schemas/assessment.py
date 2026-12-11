@@ -74,6 +74,8 @@ class AssessmentResult(BaseModel):
     correct_answers: int
     total_questions: int
     submitted_at: datetime
+    integrity_score: int = 100
+    integrity_flag: str = "clean"
     answers: list[QuestionResult]
 
 
@@ -86,3 +88,5 @@ class AssessmentHistoryItem(BaseModel):
     percentage: Decimal
     status: str
     submitted_at: datetime | None
+    integrity_score: int = 100
+    integrity_flag: str = "clean"

@@ -1,74 +1,36 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  BookOpen,
+  ArrowRight,
+  Briefcase,
   Check,
-  ChevronRight,
-  Compass,
-  FolderKanban,
-  LayoutDashboard,
+  CheckCircle2,
   LineChart,
-  Lock,
-  LogOut,
   Map,
-  Menu,
-  Sparkles,
-  Target,
-  X,
+  Play,
+    Plus,
+    Target,
+  Zap,
 } from "lucide-react";
 
 import { useAuth } from "../../../context/useAuth";
-import BrandLogo from "../../../components/common/BrandLogo";
 import { getAssessments, getAssessmentHistory } from "../../../services/assessmentService";
 import { getMySkills, getSkills } from "../../../services/careerService";
 import { getSavedProjects } from "../../../services/projectService";
 import { getRoadmaps } from "../../../services/roadmapService";
 import { getSkillGapReports } from "../../../services/skillGapService";
+import Header from "../../../components/layout/Header";
 
-const navItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/roadmaps", label: "My AI Roadmap", icon: Map },
-  { to: "/assessments", label: "Skill Assessment", icon: Target },
-  { to: "/skill-gaps", label: "Skill Gap", icon: LineChart },
-  { to: "/careers", label: "Career Catalog", icon: Compass },
-  { to: "/projects/saved", label: "Saved Projects", icon: FolderKanban },
-];
-
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-function getStatusBadge(status) {
-  if (status === "done") {
-    return (
-      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-        Done
-      </span>
-    );
-  }
-  if (status === "in_progress") {
-    return (
-      <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700">
-        In Progress
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
-      Locked
-    </span>
-  );
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  
   const [data, setData] = useState({
     mySkills: [],
     allSkills: [],
@@ -109,7 +71,6 @@ export default function DashboardPage() {
         history: valueOf(5, []),
         savedProjects: valueOf(6, []),
       });
-      setLoading(false);
     }
 
     loadDashboard();
@@ -119,480 +80,391 @@ export default function DashboardPage() {
     };
   }, []);
 
-  async function handleLogout() {
-    await logout();
-    navigate("/login", { replace: true });
-  }
-
+  const firstName = user?.full_name?.split(" ")[0] || "Learner";
   const activeRoadmap = data.roadmaps[0] || null;
   const latestReport = data.reports[0] || null;
 
-  const roadmapStats = useMemo(() => {
-    if (!activeRoadmap) {
-      return {
-        percentage: 0,
-        nextMilestone: "Generate your first roadmap",
-        phases: [],
-      };
-    }
-
-    const tasks =
-      activeRoadmap.phases?.flatMap((phase) => phase.tasks || []) || [];
-    const completed = tasks.filter((task) => task.is_completed).length;
-    const percentage = tasks.length
-      ? Math.round((completed / tasks.length) * 100)
-      : 0;
-    const nextTask = tasks.find((task) => !task.is_completed);
-
-    return {
-      percentage,
-      nextMilestone: nextTask
-        ? nextTask.title
-        : activeRoadmap.status === "completed"
-          ? "Roadmap Completed"
-          : activeRoadmap.title,
-      phases: activeRoadmap.phases || [],
-    };
-  }, [activeRoadmap]);
-
-  const totalSkills = Math.max(data.allSkills.length, data.mySkills.length);
-  const assessedCount = data.mySkills.length;
-  const assessedPercent = totalSkills
-    ? Math.round((assessedCount / totalSkills) * 100)
-    : 0;
-
-  const identifiedGaps = latestReport ? latestReport.missing_skills : 0;
-  const totalRequired = latestReport ? latestReport.total_required_skills : 0;
-  const gapBarPercent = totalRequired
-    ? Math.round((identifiedGaps / totalRequired) * 100)
-    : 0;
-
-  const timelineSteps = useMemo(() => {
-    if (roadmapStats.phases.length > 0) {
-      let foundCurrent = false;
-      return roadmapStats.phases.slice(0, 4).map((phase, index) => {
-        let status = "locked";
-        if (phase.is_completed) {
-          status = "done";
-        } else if (!foundCurrent) {
-          status = "in_progress";
-          foundCurrent = true;
-        }
-        return {
-          number: String(index + 1).padStart(2, "0"),
-          title: phase.title,
-          description:
-            phase.description ||
-            `${phase.tasks?.length || 0} learning tasks · ${phase.duration_weeks} weeks`,
-          status,
-          to: `/roadmaps/${activeRoadmap.id}`,
-        };
-      });
-    }
-
-    const hasAssessment = data.history.length > 0 || assessedCount > 0;
-    const hasReport = Boolean(latestReport);
-    const hasRoadmap = Boolean(activeRoadmap);
-
-    return [
-      {
-        number: "01",
-        title: "Create Profile & Select Career",
-        description: "Account configured. Browse target technology careers.",
-        status: "done",
-        to: "/careers",
-      },
-      {
-        number: "02",
-        title: "Skill Assessment",
-        description: "Measure your current proficiency across core skills.",
-        status: hasAssessment ? "done" : "in_progress",
-        to: "/assessments",
-      },
-      {
-        number: "03",
-        title: "Skill Gap Analysis",
-        description: "Identify priority gaps against your target career.",
-        status: hasReport ? "done" : hasAssessment ? "in_progress" : "locked",
-        to: "/skill-gaps",
-      },
-      {
-        number: "04",
-        title: "AI Learning Roadmap",
-        description: "Generate a structured weekly plan and project tasks.",
-        status: hasRoadmap ? "in_progress" : hasReport ? "in_progress" : "locked",
-        to: "/roadmaps/generate",
-      },
-    ];
-  }, [
-    roadmapStats.phases,
-    activeRoadmap,
-    data.history.length,
-    assessedCount,
-    latestReport,
-  ]);
-
-  const recommendedActions = useMemo(() => {
-    const firstAssessment = data.assessments[0];
-    return [
-      {
-        title: firstAssessment
-          ? `Take ${firstAssessment.title}`
-          : "Take a Skill Assessment",
-        subtitle: firstAssessment
-          ? `${firstAssessment.difficulty} · ${firstAssessment.duration_minutes} mins`
-          : "Verify your current skill levels",
-        to: firstAssessment
-          ? `/assessments/${firstAssessment.id}`
-          : "/assessments",
-        progress: assessedPercent,
-        icon: Target,
-        color: "bg-violet-100 text-violet-600",
-      },
-      {
-        title: latestReport
-          ? "Review Latest Skill Gap Report"
-          : "Run AI Skill Gap Analysis",
-        subtitle: latestReport
-          ? `${latestReport.readiness_percentage}% readiness · ${latestReport.missing_skills} gaps`
-          : "Compare skills with target career",
-        to: latestReport
-          ? `/skill-gaps/reports/${latestReport.id}`
-          : "/skill-gaps",
-        progress: latestReport ? Number(latestReport.readiness_percentage) : 15,
-        icon: LineChart,
-        color: "bg-sky-100 text-sky-600",
-      },
-      {
-        title:
-          data.savedProjects.length > 0
-            ? `Saved Projects (${data.savedProjects.length})`
-            : "Explore Career Paths",
-        subtitle:
-          data.savedProjects.length > 0
-            ? "Update project milestones & progress"
-            : "Discover roles aligned with your goals",
-        to: data.savedProjects.length > 0 ? "/projects/saved" : "/careers",
-        progress: data.savedProjects.length > 0 ? 60 : 35,
-        icon: BookOpen,
-        color: "bg-emerald-100 text-emerald-600",
-      },
-    ];
-  }, [data.assessments, data.savedProjects.length, assessedPercent, latestReport]);
-
-  const firstName = user?.full_name?.split(" ")[0] || "Learner";
-
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-5">
-      <div>
-        <div className="px-2 pb-6">
-          <BrandLogo to="/dashboard" size="sm" />
-        </div>
-
-        <nav className="space-y-1.5" aria-label="Main navigation">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-violet-50 font-semibold text-violet-700"
-                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                  }`
-                }
-              >
-                <Icon size={18} />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="border-t border-slate-200/80 pt-4">
-        <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-xs font-bold text-white">
-            {firstName.slice(0, 2).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-slate-900">
-              {user?.full_name || "CareerOS Learner"}
-            </p>
-            <p className="truncate text-xs text-slate-500">
-              {user?.email || ""}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-red-600"
-        >
-          <LogOut size={15} />
-          Log out
-        </button>
-      </div>
-    </div>
+  const submittedHistory = data.history.filter(
+    (attempt) => attempt.status === "submitted"
   );
+  const completedAssessments = submittedHistory.length;
+  const averageScore = completedAssessments
+    ? Math.round(
+        submittedHistory.reduce(
+          (total, attempt) => total + Number(attempt.percentage || 0),
+          0
+        ) / completedAssessments
+      )
+    : 0;
+
+  const readiness = latestReport ? Number(latestReport.readiness_percentage) : null;
+  const gapItems = Array.isArray(latestReport?.items) ? latestReport.items : [];
+  
+  const priorityGaps = gapItems
+    .filter((item) => Number(item.gap_score) > 0)
+    .sort((a, b) => Number(b.gap_score) - Number(a.gap_score))
+    .slice(0, 3);
+    
+  const activeGapCount = priorityGaps.length;
+
+  const roadmapTasks = activeRoadmap?.phases?.flatMap((phase) => phase.tasks || []) || [];
+  const completedTasks = roadmapTasks.filter((task) => task.is_completed).length;
+  const roadmapProgress = roadmapTasks.length
+    ? Math.round((completedTasks / roadmapTasks.length) * 100)
+    : 0;
+  const currentTask = roadmapTasks.find(task => !task.is_completed);
+  const upcomingTasks = roadmapTasks.filter(task => !task.is_completed && task.id !== currentTask?.id).slice(0, 2);
+
+  // Determine the target career track name
+  const trackName = latestReport?.career_name || "Target Track";
+  const matchingRoles = latestReport?.matching_roles_count || 0;
 
   return (
-    <div className="flex min-h-screen bg-[#f6f5fc] text-slate-900">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200/80 bg-white lg:block">
-        {sidebarContent}
-      </aside>
-
-      {/* Mobile Sidebar Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative z-10 w-72 bg-white shadow-2xl">
-            <button
-              type="button"
-              aria-label="Close navigation"
-              onClick={() => setMobileMenuOpen(false)}
-              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-            >
-              <X size={20} />
-            </button>
-            {sidebarContent}
-          </aside>
-        </div>
-      )}
-
-      {/* Main Content */}
-      <main className="min-w-0 flex-1 bg-gradient-to-br from-[#f8f7ff] via-white to-[#f0f6ff] px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
-        <div className="mx-auto max-w-6xl">
-          {/* Top header */}
-          <header className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                aria-label="Open navigation"
-                onClick={() => setMobileMenuOpen(true)}
-                className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 shadow-xs lg:hidden"
+    <div className="min-h-screen bg-[#f8f9fc] font-sans text-slate-900 selection:bg-violet-200">
+      
+      {/* Main Content Area */}
+      <main className="mx-auto max-w-[1440px] px-6 py-8">
+        
+        <Header
+          eyebrow="CareerOS Dashboard"
+          title={`Welcome back, ${user?.full_name || firstName} 👋`}
+          description={
+            readiness !== null
+              ? `${trackName} Track • ${readiness}% Role Ready • ${matchingRoles} Matching Roles`
+              : "Complete an assessment to get a personalized career roadmap."
+          }
+          actions={
+            <>
+              <Link
+                to="/assessments"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
               >
-                <Menu size={20} />
-              </button>
+                <Plus size={16} />
+                Take Assessment
+              </Link>
+              <Link
+                to="/roadmaps"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b21b6]"
+              >
+                View Roadmap
+                <ArrowRight size={16} />
+              </Link>
+            </>
+          }
+        />
 
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                {getGreeting()}, {firstName} 👋
-              </h1>
-            </div>
-
-            <Link
-              to="/roadmaps/generate"
-              className="hidden items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:from-violet-700 hover:to-indigo-700 sm:inline-flex"
-            >
-              <Sparkles size={14} />
-              New Roadmap
-            </Link>
-          </header>
-
-          {/* Roadmap Status Banner */}
-          <Link
-            to={activeRoadmap ? `/roadmaps/${activeRoadmap.id}` : "/roadmaps/generate"}
-            className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50 via-indigo-50/70 to-sky-50 px-5 py-3.5 text-sm shadow-xs transition hover:border-violet-300"
-          >
-            <div className="flex items-center gap-3">
-              <span className="rounded-xl bg-violet-600 p-2 text-white">
-                <Sparkles size={16} />
-              </span>
-              <p className="font-semibold text-slate-800">
-                {activeRoadmap
-                  ? `${activeRoadmap.title} · ${roadmapStats.percentage}% Completed`
-                  : "AI Career Roadmap · Ready to personalize your learning path"}
-              </p>
-            </div>
-            <ChevronRight size={18} className="shrink-0 text-violet-600" />
-          </Link>
-
-          {/* KPI Summary Cards */}
-          <section className="mt-6 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-xs backdrop-blur-xl">
-              <p className="text-xs font-semibold text-slate-500">
-                Skills Assessed
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {loading ? "—" : `${assessedCount}/${totalSkills || 0}`}
-              </p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-violet-600 transition-all"
-                  style={{ width: `${assessedPercent}%` }}
-                />
+        {/* KPI Cards Grid */}
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+          
+          {/* Card 1: Role Readiness */}
+          <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[13px] font-bold text-slate-800">Role Readiness</p>
+                <h3 className="mt-1 text-2xl font-bold text-slate-900">{readiness === null ? "—" : `${readiness}%`}</h3>
+              </div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 border border-violet-100">
+                <Target size={22} className="text-violet-600" />
               </div>
             </div>
+            <div className="mt-3 text-[12px] text-slate-500 space-y-0.5">
+              {readiness !== null ? (
+                <>
+                  <p>{latestReport?.matched_skills || 0}/{latestReport?.total_required_skills || 0} skills met</p>
+                  <p>{latestReport?.benchmark_notes || "Based on latest report"}</p>
+                </>
+              ) : (
+                <p>Complete a skill gap analysis</p>
+              )}
+            </div>
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-500 transition-all" style={{ width: `${readiness || 2}%` }} />
+            </div>
+          </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-xs backdrop-blur-xl">
-              <p className="text-xs font-semibold text-slate-500">
-                Identified Gaps
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {loading ? "—" : identifiedGaps}
-              </p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-indigo-500 transition-all"
-                  style={{ width: `${gapBarPercent}%` }}
-                />
+          {/* Card 2: Assessments Completed */}
+          <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[13px] font-bold text-slate-800">Assessments Completed</p>
+                <h3 className="mt-1 text-2xl font-bold text-slate-900">{completedAssessments}/{data.assessments.length || "—"}</h3>
+              </div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 border border-blue-100">
+                <CheckCircle2 size={22} className="text-blue-600" />
               </div>
             </div>
-
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-xs backdrop-blur-xl">
-              <p className="text-xs font-semibold text-slate-500">
-                Next Milestone
-              </p>
-              <p className="mt-2 line-clamp-2 text-base font-bold text-slate-900">
-                {loading ? "Loading..." : roadmapStats.nextMilestone}
-              </p>
+            <div className="mt-3 text-[12px] text-slate-500 space-y-0.5">
+              <p>{completedAssessments ? `Average Score: ${averageScore}%` : "No submissions yet"}</p>
+              <p>{data.assessments.length - completedAssessments > 0 ? `${data.assessments.length - completedAssessments} pending assessments` : ""}</p>
             </div>
-          </section>
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all" style={{ width: `${Math.max(2, Math.min(100, (completedAssessments / (data.assessments.length || 12)) * 100))}%` }} />
+            </div>
+          </div>
 
-          {/* Main Grid: Interactive Career Roadmap + Recommended Actions */}
-          <div className="mt-6 grid gap-6 xl:grid-cols-12">
-            {/* Interactive Career Roadmap */}
-            <section className="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-xs backdrop-blur-xl xl:col-span-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Interactive Career Roadmap
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Identify your gaps and track your learning development
+          {/* Card 3: Active Skill Gaps */}
+          <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[13px] font-bold text-slate-800">Active Skill Gaps</p>
+                <h3 className="mt-1 text-2xl font-bold text-slate-900">{activeGapCount}</h3>
+              </div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 border border-amber-100">
+                <LineChart size={22} className="text-amber-500" />
+              </div>
+            </div>
+            <div className="mt-3 text-[12px] text-slate-500 space-y-0.5">
+              <p>{activeGapCount ? "Analyze a career to see gaps" : "Analyze a career to see gaps"}</p>
+              <p>{latestReport ? `Tracking ${latestReport.total_required_skills || 0} requirements` : ""}</p>
+            </div>
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-400 transition-all" style={{ width: `${activeGapCount ? Math.min(100, (activeGapCount / (latestReport?.total_required_skills || 10)) * 100) : 2}%` }} />
+            </div>
+          </div>
+
+          {/* Card 4: Saved Projects */}
+          <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[13px] font-bold text-slate-800">Saved Projects</p>
+                <h3 className="mt-1 text-2xl font-bold text-slate-900">{data.savedProjects.length}</h3>
+              </div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-100">
+                <Briefcase size={22} className="text-emerald-600" />
+              </div>
+            </div>
+            <div className="mt-3 text-[12px] text-slate-500 space-y-0.5">
+              <p>{data.savedProjects.length ? "Explore and save projects" : "Explore and save projects"}</p>
+              <p>{data.savedProjects.length ? `${data.savedProjects.filter(p => p.status === 'in_progress').length} In Progress` : ""}</p>
+            </div>
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all" style={{ width: `${Math.max(2, Math.min(100, data.savedProjects.length * 20))}%` }} />
+            </div>
+          </div>
+
+        </div>
+
+        {/* Main Layout Grid */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          
+          {/* Left Column (8 cols) */}
+          <div className="space-y-6 lg:col-span-8">
+            
+            {/* Active Roadmap Progress */}
+            <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-900">Active Roadmap Progress</h2>
+                {activeRoadmap && (
+                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">In Progress • {roadmapProgress}% Completed</span>
+                )}
+              </div>
+              
+              {activeRoadmap ? (
+                <>
+                  <div className="flex items-center justify-between text-[13px] mb-3">
+                    <span className="font-semibold text-slate-700">{activeRoadmap.title}</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 mb-6">
+                    <div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500" style={{ width: `${roadmapProgress}%` }} />
+                  </div>
+                  
+                  <div className="space-y-3 mb-6">
+                    {/* Render completed tasks (just showing one generic if needed, but now we map actual completed tasks up to a limit) */}
+                    {roadmapTasks.filter(t => t.is_completed).slice(0, 2).map(task => (
+                       <div key={task.id} className="flex items-center gap-3 text-[14px] text-slate-500">
+                         <Check size={16} className="text-emerald-500" />
+                         <span className="line-through">{task.title} • Completed</span>
+                       </div>
+                    ))}
+
+                    {/* Render current task */}
+                    {currentTask && (
+                      <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-[14px] text-violet-900">
+                        <Zap size={16} className="text-violet-600" />
+                        <span className="font-semibold flex-1">{currentTask.title} • Current Task</span>
+                        <Play size={16} className="text-violet-600 fill-violet-600" />
+                      </div>
+                    )}
+                    
+                    {/* Render upcoming tasks */}
+                    {upcomingTasks.map(task => (
+                      <div key={task.id} className="flex items-center gap-3 text-[14px] text-slate-400 pl-1">
+                        <div className="h-3 w-3 rounded-full border-2 border-slate-300" />
+                        <span>{task.title} • Upcoming</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <Link to={`/roadmaps/${activeRoadmap.id}`} className="inline-flex items-center gap-2 rounded-xl bg-[#7c3aed] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6d28d9]">
+                      Continue Learning
+                      <ArrowRight size={16} />
+                    </Link>
+                    <Link to="/roadmaps" className="text-sm font-semibold text-violet-600 hover:text-violet-700">
+                      View Full Roadmap
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                /* Empty State */
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-10 text-center flex flex-col items-center justify-center">
+                  <h3 className="text-[15px] font-bold text-slate-900">No roadmap yet</h3>
+                  <p className="mt-1 text-[13px] text-slate-500 max-w-sm">
+                    Generate a personalized plan from your latest skill gap report.
                   </p>
+                  <Link to="/roadmaps/generate" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#7c3aed] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6d28d9]">
+                    Generate roadmap
+                    <ArrowRight size={16} />
+                  </Link>
                 </div>
+              )}
+            </section>
 
-                <Link
-                  to="/roadmaps"
-                  className="text-xs font-semibold text-violet-600 hover:text-violet-700"
-                >
-                  View all roadmaps →
+            {/* Recent Assessments */}
+            <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-900">Recent Assessments</h2>
+                <Link to="/assessments" className="text-sm font-semibold text-slate-500 hover:text-violet-600 transition">
+                  View All
                 </Link>
               </div>
 
-              <div className="mt-6 space-y-4">
-                {timelineSteps.map((step, index) => {
-                  const isDone = step.status === "done";
-                  const isInProgress = step.status === "in_progress";
-                  const isLast = index === timelineSteps.length - 1;
-
-                  return (
-                    <div key={step.number} className="relative flex gap-4">
-                      {/* Left step number + vertical connector */}
-                      <div className="flex w-7 shrink-0 flex-col items-center pt-3">
-                        <span className="text-xs font-bold text-slate-400">
-                          {step.number}
-                        </span>
-                      </div>
-
-                      <div className="relative flex flex-col items-center pt-3">
-                        <span
-                          className={`z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 ${
-                            isDone
-                              ? "border-violet-600 bg-violet-600 text-white"
-                              : isInProgress
-                                ? "border-violet-600 bg-violet-100 text-violet-700"
-                                : "border-slate-300 bg-white text-slate-400"
-                          }`}
-                        >
-                          {isDone ? (
-                            <Check size={13} />
-                          ) : isInProgress ? (
-                            <span className="h-2 w-2 rounded-full bg-violet-600" />
-                          ) : (
-                            <Lock size={11} />
-                          )}
-                        </span>
-
-                        {!isLast && (
-                          <div className="mt-1 h-full w-0.5 bg-violet-200" />
-                        )}
-                      </div>
-
-                      {/* Step Card */}
-                      <Link
-                        to={step.to}
-                        className={`mb-1 flex-1 rounded-2xl border p-4 transition ${
-                          isInProgress
-                            ? "border-violet-200 bg-violet-50/40 hover:border-violet-300"
-                            : "border-slate-200/80 bg-white hover:border-violet-200"
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="text-sm font-bold text-slate-900">
-                            {step.title}
-                          </h3>
-                          {getStatusBadge(step.status)}
-                        </div>
-                        <p className="mt-1 text-xs leading-5 text-slate-500">
-                          {step.description}
-                        </p>
-                      </Link>
-                    </div>
-                  );
-                })}
-              </div>
+              {submittedHistory.length > 0 ? (
+                <div className="space-y-4">
+                   {submittedHistory.slice(0, 3).map((attempt) => (
+                     <div key={attempt.attempt_id} className="flex justify-between border-b border-slate-100 pb-3 last:border-0">
+                       <div>
+                         <p className="font-semibold text-sm">{attempt.assessment_title || "Assessment"}</p>
+                         <p className="text-xs text-slate-500 mt-1">{formatDate(attempt.submitted_at)}</p>
+                       </div>
+                       <div className="text-right">
+                         <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">{Number(attempt.percentage || 0)}% Passed</span>
+                         <Link to={`/assessments/results/${attempt.attempt_id}`} className="block text-xs text-violet-600 mt-1 font-semibold hover:underline">View Results</Link>
+                       </div>
+                     </div>
+                   ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
+                  <p className="text-sm text-slate-500">No assessments yet. Start with a short skill quiz.</p>
+                </div>
+              )}
             </section>
 
-            {/* Recommended Actions */}
-            <aside className="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-xs backdrop-blur-xl xl:col-span-4">
-              <h2 className="text-lg font-bold text-slate-900">
-                Recommended Actions
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Next steps based on your profile
-              </p>
+          </div>
 
-              <div className="mt-5 space-y-3.5">
-                {recommendedActions.map((action) => {
-                  const Icon = action.icon;
-                  return (
-                    <Link
-                      key={action.title}
-                      to={action.to}
-                      className="block rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-sm"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={`rounded-xl p-2 ${action.color}`}>
-                          <Icon size={17} />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-semibold text-slate-900">
-                            {action.title}
-                          </h3>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            {action.subtitle}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-violet-500"
-                          style={{
-                            width: `${Math.min(100, Math.max(8, action.progress))}%`,
-                          }}
-                        />
-                      </div>
-                    </Link>
-                  );
-                })}
+          {/* Right Column (4 cols) */}
+          <div className="space-y-6 lg:col-span-4">
+            
+            {/* Top Priority Skill Gaps */}
+            <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-900">Top Priority Skill Gaps</h2>
+                <Link to="/skill-gaps" className="text-[13px] font-semibold text-slate-500 hover:text-violet-600 transition">
+                  Details
+                </Link>
               </div>
-            </aside>
+
+              {priorityGaps.length > 0 ? (
+                <div className="space-y-5">
+                  {priorityGaps.map((item) => (
+                    <div key={item.skill_id}>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[14px] font-bold text-slate-900">{item.skill_name}</span>
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                          item.priority === 'High' ? 'border-rose-200 bg-rose-50 text-rose-600' :
+                          item.priority === 'Medium' ? 'border-amber-200 bg-amber-50 text-amber-600' :
+                          'border-blue-200 bg-blue-50 text-blue-600'
+                        }`}>
+                          {item.priority || "Normal"} Priority
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-slate-500 mb-2">-{item.gap_score}% Gap ({item.current_level}% vs {item.required_level}% target)</p>
+                      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full bg-violet-500 rounded-l-full" style={{ width: `${item.current_level}%` }} />
+                        <div className="h-full bg-blue-400 rounded-r-full" style={{ width: `${item.gap_score}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                /* Empty State */
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center flex flex-col items-center">
+                  <p className="text-sm text-slate-500 mb-5 leading-relaxed">
+                    Run a skill gap analysis to see priority gaps.
+                  </p>
+                  <Link to="/skill-gaps" className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
+                    Analyze skills
+                  </Link>
+                </div>
+              )}
+            </section>
+
+            {/* Recommended Next Action / Next Steps */}
+            <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900 mb-4">
+                {data.savedProjects.length > 0 ? "Recommended Next Action" : "Next Steps"}
+              </h2>
+              
+              {data.savedProjects.length > 0 ? (
+                /* Populated State */
+                <div className="rounded-xl border border-violet-100 bg-violet-50/40 p-5">
+                  <span className="inline-block rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-700 mb-3">
+                    {data.savedProjects[0].phase_name || "Next Project"}
+                  </span>
+                  <h3 className="text-[15px] font-bold text-slate-900 leading-tight mb-2">
+                    {data.savedProjects[0].title}
+                  </h3>
+                  <p className="text-[13px] text-slate-600 leading-relaxed mb-4">
+                    {data.savedProjects[0].description || "Continue building your portfolio project."}
+                  </p>
+                  
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium mb-5">
+                    {data.savedProjects[0].estimated_hours && <span>Est. {data.savedProjects[0].estimated_hours} hrs</span>}
+                    {data.savedProjects[0].xp_reward && <><span>•</span><span>+{data.savedProjects[0].xp_reward} XP</span></>}
+                    {data.savedProjects[0].tech_stack && <><span>•</span><span>{data.savedProjects[0].tech_stack}</span></>}
+                  </div>
+                  
+                  <Link to={`/projects/${data.savedProjects[0].id}`} className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5b21b6]">
+                    Resume Project
+                    <ArrowRight size={16} />
+                  </Link>
+                </div>
+              ) : (
+                /* Empty State */
+                <div className="space-y-3">
+                   <p className="text-sm text-slate-500 mb-4">Keep your learning loop moving</p>
+                   
+                   <Link to="/assessments" className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700">
+                      <span className="flex items-center gap-3">
+                        <Target size={18} className="text-[#7c3aed]" />
+                        Take a skill assessment
+                      </span>
+                      <ArrowRight size={16} className="text-slate-400" />
+                   </Link>
+                   
+                   <Link to="/skill-gaps" className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700">
+                      <span className="flex items-center gap-3">
+                        <LineChart size={18} className="text-[#7c3aed]" />
+                        Review skill gaps
+                      </span>
+                      <ArrowRight size={16} className="text-slate-400" />
+                   </Link>
+                   
+                   <Link to="/roadmaps/generate" className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700">
+                      <span className="flex items-center gap-3">
+                        <Map size={18} className="text-[#7c3aed]" />
+                        Generate a roadmap
+                      </span>
+                      <ArrowRight size={16} className="text-slate-400" />
+                   </Link>
+                </div>
+              )}
+            </section>
+
           </div>
         </div>
       </main>
     </div>
   );
 }
-

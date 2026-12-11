@@ -14,6 +14,9 @@ from app.models.assessment import Assessment, AssessmentQuestion
 from app.models.user_career_interest import UserCareerInterest
 # from app.models.assessment import Assessment, AssessmentQuestion
 from app.models.assessment_attempt import AssessmentAttempt, AssessmentAnswer
+from app.models.assessment_integrity import AssessmentIntegrityEvent
+from app.models.system_design import SystemDesignPrompt, SystemDesignSubmission
+from app.models.credential import VerifiedCredential
 from app.models.skill_gap_report import SkillGapReport, SkillGapItem
 
 from app.models.user_skill import UserSkill
@@ -38,7 +41,8 @@ __all__ = [
     "Assessment",
     "AssessmentQuestion",
     "AssessmentAttempt",
-    "AssessmentAnswer",
+        "AssessmentAnswer",
+        "AssessmentIntegrityEvent",
     "UserSkill",
     "SkillGapReport",
     "SkillGapItem",
@@ -48,4 +52,7 @@ __all__ = [
     "Project",
     "ProjectSkill",
     "SavedProject",
+    "SystemDesignPrompt",
+    "SystemDesignSubmission",
+    "VerifiedCredential",
 ]

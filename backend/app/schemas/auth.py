@@ -33,7 +33,7 @@ class UserResponse(BaseModel):
     email: EmailStr
     is_active: bool
     is_email_verified: bool
-
+    is_public_profile: bool
 
 
 class UserLogin(BaseModel):

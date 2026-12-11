@@ -60,6 +60,13 @@ class AssessmentAttempt(Base):
         String(20), default="in_progress", nullable=False
     )
 
+    integrity_score: Mapped[int] = mapped_column(
+        Integer, default=100, nullable=False
+    )
+    integrity_flag: Mapped[str] = mapped_column(
+        String(16), default="clean", nullable=False
+    )
+
     answers = relationship(
         "AssessmentAnswer",
         back_populates="attempt",

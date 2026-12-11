@@ -42,7 +42,7 @@ describe("Auth Pages", () => {
       target: { value: "StrongPassword123!" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: /Sign In to CareerOS/i })
+      screen.getByRole("button", { name: /^Sign In$/i })
     );
 
     await waitFor(() => {
@@ -63,22 +63,35 @@ describe("Auth Pages", () => {
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: "alex@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/Choose Password/i), {
-      target: { value: "StrongPassword123!" },
-    });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
+          target: { value: "StrongPassword123!" },
+        });
+        fireEvent.change(screen.getByLabelText(/Target Career Track/i), {
+              target: { value: "Full-Stack Engineer" },
+            });
+            fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+              target: { value: "StrongPassword123!" },
+            });
+            fireEvent.change(
+                  screen.getByRole("checkbox", { name: /I agree to the Terms/i }),
+                  { target: { checked: true } }
+                );
+                expect(screen.getByRole("checkbox")).toBeChecked();
 
-    expect(screen.getByText(/Strong password/i)).toBeInTheDocument();
+                expect(screen.getByText(/Strong password/i)).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Create Free Account/i })
+      screen.getByRole("button", { name: /^Create Account$/i })
     );
 
     await waitFor(() => {
       expect(mockRegister).toHaveBeenCalledWith({
-        full_name: "Alex Rivera",
-        email: "alex@example.com",
-        password: "StrongPassword123!",
-      });
+              full_name: "Alex Rivera",
+              email: "alex@example.com",
+              password: "StrongPassword123!",
+              confirm_password: "StrongPassword123!",
+              career_track: "Full-Stack Engineer",
+            });
     });
   });
 });

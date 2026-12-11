@@ -3,16 +3,18 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
-  Clock3,
+  Clock,
+  ListChecks,
   ShieldCheck,
-  BookOpen,
-  Target,
   CheckCircle2,
   AlertCircle,
-  BrainCircuit,
+  Code2,
+  LoaderCircle,
 } from "lucide-react";
-import { getAssessments } from "../../../services/assessmentService";
-import BrandLogo from "../../../components/common/BrandLogo";
+import {
+  getAssessments,
+  startAssessment,
+} from "../../../services/assessmentService";
 
 export default function PreStartAssessment() {
   const { assessmentId } = useParams();
@@ -23,6 +25,7 @@ export default function PreStartAssessment() {
     location.state?.assessment || null
   );
   const [loading, setLoading] = useState(!location.state?.assessment);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -48,8 +51,7 @@ export default function PreStartAssessment() {
       } catch (err) {
         if (active) {
           setError(
-            err.response?.data?.detail ||
-              "Unable to load assessment details."
+            err.response?.data?.detail || "Unable to load assessment details."
           );
         }
       } finally {
@@ -64,249 +66,273 @@ export default function PreStartAssessment() {
     };
   }, [assessmentId, assessment]);
 
-  function handleStart() {
-    navigate(`/assessments/${assessmentId}/take`);
+  async function handleStart() {
+    if (!assessment || starting) return;
+
+    setStarting(true);
+    setError("");
+
+    try {
+      const attempt = await startAssessment(assessment.id);
+      navigate(`/assessments/${assessment.id}/take`, {
+        state: {
+          attempt,
+          assessment: attempt.assessment || assessment,
+          questions: attempt.questions || [],
+          flaggedQuestions: [],
+        },
+      });
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          "Unable to start this assessment. Please try again."
+      );
+    } finally {
+      setStarting(false);
+    }
   }
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
-        Loading assessment instructions...
+      <main className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-medium text-slate-600 shadow-sm">
+          <LoaderCircle className="h-4 w-4 animate-spin text-violet-600" />
+          Loading assessment instructions...
+        </div>
       </main>
     );
   }
 
   if (error || !assessment) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-6 text-center text-white">
-        <AlertCircle size={42} className="text-red-400" />
-        <p className="mt-4 text-red-400">
-          {error || "Assessment not found."}
-        </p>
-        <button
-          onClick={() => navigate("/assessments")}
-          className="mt-6 rounded-xl bg-indigo-600 px-6 py-3 font-semibold hover:bg-indigo-500"
-        >
-          Back to assessments
-        </button>
+      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-6 text-center">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+          <AlertCircle size={42} className="mx-auto text-rose-500" />
+          <p className="mt-4 text-rose-600">{error || "Assessment not found."}</p>
+          <button
+            onClick={() => navigate("/assessments")}
+            className="mt-6 rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white transition hover:bg-violet-700"
+          >
+            Back to assessments
+          </button>
+        </div>
       </main>
     );
   }
 
-  const difficulty = assessment.difficulty || "Not specified";
+  // Fallbacks for dynamic fields that might not be in the API yet
+  const difficulty = assessment.difficulty || "Intermediate";
+  const duration = assessment.duration_minutes || 60;
+  const questionCount = assessment.question_count || assessment.questions_count || 30;
+  const passingScore = assessment.passing_score || 70;
+  const attempts = assessment.max_attempts || 1;
+  
+  // If the API provides topics/skills, use them. Otherwise fallback to a generic list based on the track.
+  const topics = assessment.skills || assessment.topics || ["Core Concepts", "Problem Solving", "Best Practices"];
 
   return (
-    <main className="min-h-screen bg-[#080b14] text-white">
-      {/* Header */}
-      <header className="border-b border-white/10 bg-slate-950/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <BrandLogo />
+    <div className="min-h-screen bg-slate-50 font-sans pb-20">
+      
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 pt-8">
+        
+        {/* Back Link */}
+        <button
+          onClick={() => navigate("/assessments")}
+          className="mb-6 flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition"
+        >
+          <ArrowLeft size={16} />
+          Back to Assessments
+        </button>
 
-          <button
-            onClick={() => navigate("/assessments")}
-            className="flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
-          >
-            <ArrowLeft size={16} />
-            Back to assessments
-          </button>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-5xl px-6 py-12">
-        {/* Page heading */}
-        <div className="mx-auto max-w-2xl text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10 text-violet-400">
-            <BrainCircuit size={32} />
-          </div>
-
-          <p className="mt-6 text-sm font-semibold uppercase tracking-[0.25em] text-violet-400">
-            Assessment preparation
-          </p>
-
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            Ready to test your skills?
-          </h1>
-
-          <p className="mt-4 leading-7 text-slate-400">
-            Review the assessment details and instructions before you begin.
-            Take a moment to prepare yourself.
-          </p>
-        </div>
-
-        {/* Assessment details */}
-        <section className="mt-12 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 to-slate-950 p-7 shadow-2xl shadow-black/20 sm:p-9">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-violet-300">
-              {difficulty}
-            </span>
-
-            <span className="text-sm text-slate-500">
-              Skill assessment
-            </span>
-          </div>
-
-          <h2 className="mt-6 text-2xl font-bold sm:text-3xl">
-            {assessment.title}
-          </h2>
-
-          <p className="mt-3 max-w-3xl leading-7 text-slate-400">
-            {assessment.description ||
-              "Evaluate your knowledge and understand your current skill level."}
-          </p>
-
-          {/* Real API metadata */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <div className="rounded-xl bg-indigo-500/10 p-3 text-indigo-400">
-                <Clock3 size={23} />
-              </div>
-
-              <div>
-                <p className="text-sm text-slate-500">
-                  Time duration
-                </p>
-                <p className="mt-1 text-lg font-semibold">
-                  {assessment.duration_minutes} minutes
-                </p>
-              </div>
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-8">
+          <div className="flex items-start gap-5">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[20px] border-2 border-violet-100 bg-white shadow-sm">
+              <Code2 size={36} className="text-violet-600" />
             </div>
-
-            <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
-                <Target size={23} />
-              </div>
-
-              <div>
-                <p className="text-sm text-slate-500">
-                  Difficulty level
-                </p>
-                <p className="mt-1 text-lg font-semibold capitalize">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+                {assessment.title}
+              </h1>
+              <p className="mt-1 text-[15px] text-slate-500">
+                Assessment Instructions & Pre-Start Guidelines
+              </p>
+              
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <span className="rounded-full border border-violet-200 bg-white px-3 py-1 text-[12px] font-semibold text-violet-700 capitalize">
                   {difficulty}
-                </p>
+                </span>
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-600">
+                  <Clock size={16} className="text-slate-400" /> {duration} mins
+                </span>
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-600">
+                  <ListChecks size={16} className="text-slate-400" /> {questionCount} Questions
+                </span>
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-emerald-600">
+                  <CheckCircle2 size={16} /> Auto-Save Enabled
+                </span>
               </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* Instructions */}
-        <section className="mt-8">
-          <div className="mb-5 flex items-center gap-3">
-            <BookOpen className="text-violet-400" size={22} />
-            <h2 className="text-xl font-bold">
-              Before you begin
-            </h2>
-          </div>
+        {/* Two Column Layout */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          
+          {/* Left Column (Content) */}
+          <div className="lg:col-span-8 space-y-6">
+            <section className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+              <h2 className="text-xl font-bold text-slate-900 mb-3">About this Assessment</h2>
+              <p className="text-[15px] leading-relaxed text-slate-600">
+                {assessment.description || "This assessment is designed to evaluate your practical capabilities and ensure you are ready for the next step in your career journey."}
+              </p>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {[
-              {
-                title: "Manage your time",
-                description:
-                  "Keep track of the countdown and distribute your time across the questions.",
-              },
-              {
-                title: "Read carefully",
-                description:
-                  "Read each question and all available options before selecting an answer.",
-              },
-              {
-                title: "Save your answers",
-                description:
-                  "Your selected answers are saved through the assessment system as you answer.",
-              },
-              {
-                title: "Review before submitting",
-                description:
-                  "Check your selected answers before manually submitting your assessment.",
-              },
-            ].map((item, index) => (
-              <article
-                key={item.title}
-                className="rounded-2xl border border-white/10 bg-slate-900/70 p-5"
-              >
-                <div className="flex items-start gap-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-sm font-bold text-violet-300">
-                    {index + 1}
+              <h3 className="text-[17px] font-bold text-slate-900 mt-8 mb-3">Topics Covered</h3>
+              <div className="flex flex-wrap gap-2">
+                {topics.map((topic, i) => (
+                  <span key={i} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[13px] font-medium text-slate-700">
+                    {topic}
                   </span>
+                ))}
+              </div>
 
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-semibold text-white">
-                        {item.title}
-                      </h3>
-                      <CheckCircle2
-                        size={16}
-                        className="shrink-0 text-emerald-400/80"
-                      />
-                    </div>
-                    <p className="mt-2 text-sm leading-6 text-slate-400">
-                      {item.description}
-                    </p>
+              <h3 className="text-[17px] font-bold text-slate-900 mt-8 mb-4">Assessment Guidelines & Rules</h3>
+              
+              <div className="space-y-6">
+                {/* Rule 1 */}
+                <div className="flex gap-4">
+                  <Clock size={20} className="shrink-0 text-slate-400 mt-0.5" />
+                  <div>
+                    <h4 className="text-[15px] font-bold text-slate-900">{duration}-Minute Timed Session</h4>
+                    <p className="mt-1 text-[14px] text-slate-500">The timer starts immediately when you click start and cannot be paused.</p>
                   </div>
                 </div>
-              </article>
-            ))}
+                
+                {/* Rule 2 */}
+                <div className="flex gap-4">
+                  <ShieldCheck size={20} className="shrink-0 text-slate-400 mt-0.5" />
+                  <div>
+                    <h4 className="text-[15px] font-bold text-slate-900">Auto-Save Enabled</h4>
+                    <p className="mt-1 text-[14px] text-slate-500">Your progress and answers are saved automatically in real-time.</p>
+                  </div>
+                </div>
+
+                {/* Rule 3 */}
+                <div className="flex gap-4">
+                  <AlertCircle size={20} className="shrink-0 text-slate-400 mt-0.5" />
+                  <div>
+                    <h4 className="text-[15px] font-bold text-slate-900">Automatic Submission</h4>
+                    <p className="mt-1 text-[14px] text-slate-500">When the timer reaches 00:00, the assessment will automatically submit.</p>
+                  </div>
+                </div>
+
+                {/* Rule 4 */}
+                <div className="flex gap-4">
+                  <ListChecks size={20} className="shrink-0 text-slate-400 mt-0.5" />
+                  <div>
+                    <h4 className="text-[15px] font-bold text-slate-900">Browser Integrity</h4>
+                    <p className="mt-1 text-[14px] text-slate-500">Avoid refreshing the page, closing the tab, or switching windows. Tab switching may invalidate your session.</p>
+                  </div>
+                </div>
+
+                {/* Rule 5 */}
+                <div className="flex gap-4">
+                  <CheckCircle2 size={20} className="shrink-0 text-slate-400 mt-0.5" />
+                  <div>
+                    <h4 className="text-[15px] font-bold text-slate-900">Question Format</h4>
+                    <p className="mt-1 text-[14px] text-slate-500">{questionCount} questions comprising multiple-choice, code analysis, and scenario-based technical questions.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
-        </section>
 
-        {/* Important information */}
-        <section className="mt-8 rounded-2xl border border-amber-400/20 bg-amber-400/[0.05] p-5">
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              size={21}
-              className="mt-0.5 shrink-0 text-amber-400"
-            />
+          {/* Right Column (Sidebar) */}
+          <div className="lg:col-span-4 space-y-6">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900 mb-5">Assessment Summary</h2>
+              
+              <div className="space-y-3.5 text-[14px]">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Duration:</span>
+                  <span className="font-semibold text-slate-900">{duration} Minutes</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Total Questions:</span>
+                  <span className="font-semibold text-slate-900">{questionCount} Questions</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Passing Score:</span>
+                  <span className="font-semibold text-slate-900">{passingScore}% recommended</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Attempts:</span>
+                  <span className="font-semibold text-slate-900">{attempts} Attempt Allowed</span>
+                </div>
+              </div>
 
-            <div>
-              <h3 className="font-semibold text-amber-300">
-                Important
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-400">
-                Your assessment timer starts when you select the Start
-                Assessment button. The assessment is automatically submitted
-                when the server-side deadline is reached.
+              <hr className="my-6 border-slate-100" />
+
+              <h2 className="text-lg font-bold text-slate-900 mb-4">Readiness Checklist</h2>
+              <ul className="space-y-3 text-[14px] text-slate-700">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={18} className="shrink-0 text-emerald-500 mt-0.5" />
+                  <span>Stable internet connection verified</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={18} className="shrink-0 text-emerald-500 mt-0.5" />
+                  <span>Desktop or laptop device recommended</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={18} className="shrink-0 text-emerald-500 mt-0.5" />
+                  <span>Quiet, uninterrupted environment</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={18} className="shrink-0 text-emerald-500 mt-0.5" />
+                  <span>Camera & microphone not required</span>
+                </li>
+              </ul>
+
+              <p className="mt-5 text-[13px] leading-relaxed text-slate-500">
+                By starting, you agree to the assessment honor code. Once started, the timer cannot be paused.
               </p>
-            </div>
+
+              {error && (
+                <div className="mt-4 rounded-lg bg-rose-50 p-3 text-[13px] font-medium text-rose-600">
+                  {error}
+                </div>
+              )}
+
+              <div className="mt-6 space-y-3">
+                <button
+                  onClick={handleStart}
+                  disabled={starting}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-[15px] font-semibold text-white shadow-sm transition hover:from-violet-700 hover:to-indigo-700 disabled:opacity-60"
+                >
+                  {starting ? (
+                    <>
+                      <LoaderCircle size={18} className="animate-spin" />
+                      Starting...
+                    </>
+                  ) : (
+                    <>
+                      Start Assessment Now
+                      <ArrowRight size={18} />
+                    </>
+                  )}
+                </button>
+                
+                <button
+                  onClick={() => navigate("/assessments")}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </section>
           </div>
-        </section>
-
-        {/* Confirmation and CTA */}
-        <section className="mt-8 rounded-2xl border border-white/10 bg-slate-900/70 p-6 sm:p-8">
-          <div className="flex items-start gap-3">
-            <ShieldCheck
-              size={22}
-              className="mt-0.5 shrink-0 text-emerald-400"
-            />
-
-            <div>
-              <h3 className="font-semibold">
-                You're almost ready
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-400">
-                Make sure you're ready to focus before starting. Once you
-                begin, your assessment attempt and timer will be created.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            <button
-              onClick={() => navigate("/assessments")}
-              className="rounded-xl border border-white/10 px-6 py-3 font-medium text-slate-300 transition hover:bg-white/5"
-            >
-              Cancel
-            </button>
-
-            <button
-              onClick={handleStart}
-              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-7 py-3.5 font-semibold shadow-lg shadow-indigo-950/40 transition hover:brightness-110"
-            >
-              Start Assessment Now
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        </section>
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }

@@ -21,6 +21,7 @@ def test_me_returns_authenticated_user():
     user.email = "test@example.com"
     user.is_active = True
     user.is_email_verified = False
+    user.is_public_profile = False
 
     app.dependency_overrides[get_current_user] = lambda: user
 
@@ -29,6 +30,7 @@ def test_me_returns_authenticated_user():
 
         assert response.status_code == 200
         assert response.json()["email"] == "test@example.com"
+        assert response.json()["is_public_profile"] is False
         assert "password_hash" not in response.json()
     finally:
         app.dependency_overrides.clear()

@@ -4,6 +4,11 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     career_catalog,
     career_interests,
+    credentials,
+    integrity,
+    interviews,
+    public_profile,
+    system_design,
 )
 from app.api.v1.endpoints import user_skills
 
@@ -39,3 +44,8 @@ api_router.include_router(skill_gap_reports.router)
 
 api_router.include_router(projects.router)
 api_router.include_router(roadmaps.router)
+api_router.include_router(interviews.router)
+api_router.include_router(integrity.router)
+api_router.include_router(system_design.router)
+api_router.include_router(credentials.router)
+api_router.include_router(public_profile.router)
